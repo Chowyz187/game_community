@@ -1,0 +1,18 @@
+extends ../layouts/main
+
+block content
+  section.error-page
+    .error-panel
+      .error-code 403
+      .error-icon(aria-hidden="true") !
+      p.error-kicker Truy cập bị từ chối
+      h1 Bạn không có quyền truy cập trang này
+      p.error-description Trang này dành cho vai trò quản trị hoặc tài khoản đã được cấp quyền phù hợp.
+      .error-actions
+        if isAdmin
+          a.btn.error-primary(href="/admin") Vào trang quản trị
+        else if isAuthenticated
+          a.btn.error-primary(href="/user/profile") Về hồ sơ
+        else
+          a.btn.error-primary(href="/auth/login") Đăng nhập
+        button.btn.error-secondary(type="button" onclick="history.back()") Quay lại

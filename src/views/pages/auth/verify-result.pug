@@ -1,0 +1,15 @@
+extends ../../layouts/main
+
+block styles
+  link(rel="stylesheet" href="/css/auth.css")
+
+block content
+  .auth-result-wrap
+    .auth-result-card
+      .auth-result-icon(class=success ? 'is-success' : 'is-error')= success ? '✓' : '!'
+      span.auth-kicker EMAIL VERIFICATION
+      h1= success ? 'Xác minh thành công' : 'Không thể xác minh'
+      p.auth-subtitle= message
+      a.btn.auth-submit(href="/") Về trang chủ
+      if !success
+        a.auth-result-link(href="/auth/login") Đăng nhập để thử lại

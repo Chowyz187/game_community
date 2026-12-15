@@ -1,0 +1,143 @@
+extends layout
+
+mixin authorLabel(author)
+  if author
+    strong(class=author.role === 'admin' ? 'forum-admin-name' : '')= author.fullName || author.username
+    if author.role === 'admin'
+      span.badge.text-bg-warning.ms-1 Admin
+  else
+    strong Người dùng đã xoá
+
+block content
+  .forum-page
+    a.link-secondary.text-decoration-none(href="/forum") ← Quay lại diễn đàn
+    if reported
+      .alert.alert-success.mt-3(role="status") Đã gửi báo cáo cho quản trị viên.
+
+    article.card.forum-card.mt-3(data-post=String(post._id))
+      .card-body
+        h1.h2= post.title
+        .forum-meta.mb-3
+          +authorLabel(post.author)
+          span.mx-2 ·
+          time(datetime=post.created_at.toISOString())= new Date(post.created_at).toLocaleString('vi-VN')
+        div(data-live="status")
+          if post.status === 'hidden'
+            .alert.alert-warning Bài viết đang được quản trị viên tạm ẩn.
+        .forum-content= post.content
+        if post.images && post.images.length
+          .forum-gallery
+            each image in post.images
+              img.forum-photo(src=image.url alt=post.title loading="lazy")
+
+        div(data-live="actions")
+          if adminLiked
+            p.forum-admin-liked.mb-3 ♥ Quản trị viên đã thích bài viết này
+          if post.status === 'published'
+            .forum-action-row
+              if me
+                form(method="post" action=`/forum/${post._id}/like` data-ajax)
+                  button.forum-icon-action(class=liked ? 'active' : '' type="submit" title=liked ? 'Bỏ thích' : 'Thích')
+                    span= liked ? '♥' : '♡'
+                    span= post.likeCount || 0
+                form(method="post" action=`/forum/${post._id}/save` data-ajax)
+                  button.forum-icon-action(class=saved ? 'active' : '' type="submit" title=saved ? 'Bỏ lưu' : 'Lưu yêu thích')
+                    span= saved ? '★' : '☆'
+              else
+                a.forum-icon-action(href="/auth/login" title="Thích")
+                  span ♡
+                  span= post.likeCount || 0
+                a.forum-icon-action(href="/auth/login" title="Lưu yêu thích")
+                  span ☆
+              button.forum-icon-action(type="button" data-share=shareUrl data-title=post.title title="Chia sẻ")
+                span ⇧
+              button.forum-icon-action(type="button" data-bs-toggle="collapse" data-bs-target="#forum-comment-form" title="Bình luận")
+                span 💬
+                span= commentCount
+              if me
+                button.forum-icon-action(type="button" data-bs-toggle="collapse" data-bs-target="#forum-report-form" title="Báo cáo")
+                  span ⚑
+          else if saved
+            form(method="post" action=`/forum/${post._id}/save` data-ajax)
+              button.btn.btn-outline-secondary(type="submit") Bỏ lưu
+
+        if post.status === 'published' && me
+          .collapse.mt-2(id="forum-report-form")
+            form(method="post" action=`/forum/${post._id}/report` data-ajax="Đã gửi báo cáo cho quản trị viên.")
+              .input-group
+                input#reportReason.form-control(name="reason" maxlength="500" required placeholder="Lý do báo cáo")
+                button.btn.btn-outline-danger(type="submit") Gửi
+
+        if isAdmin
+          hr
+          div(data-live="admin")
+            .forum-actions
+              form(method="post" action=`/forum/admin/posts/${post._id}/status` data-ajax)
+                input(type="hidden" name="status" value=post.status === 'hidden' ? 'published' : 'hidden')
+                button.btn.btn-outline-warning(type="submit")= post.status === 'hidden' ? 'Hiện lại bài viết' : 'Tạm ẩn bài viết'
+              form(method="post" action=`/forum/admin/posts/${post._id}/delete` data-confirm="Xóa vĩnh viễn bài viết này và dữ liệu liên quan?" data-ajax)
+                button.btn.btn-outline-danger(type="submit") Xóa bài viết
+
+    section#comments.mt-4
+      div(data-live="comments")
+        h2.h4 Bình luận (#{commentCount})
+        if comments.length
+          each comment in comments
+            article.card.forum-comment.mb-2(
+              id=`comment-${comment._id}`
+              class=comment.author && comment.author.role === 'admin' ? 'forum-comment-admin' : ''
+            )
+              .card-body
+                .d-flex.flex-wrap.align-items-center.gap-2.mb-2
+                  +authorLabel(comment.author)
+                  time.forum-meta(datetime=comment.created_at.toISOString())= new Date(comment.created_at).toLocaleString('vi-VN')
+                  if comment.status === 'hidden'
+                    span.badge.text-bg-secondary Đang ẩn
+                p.forum-content.mb-0= comment.content
+                if isAdmin
+                  .forum-actions.mt-3
+                    form(method="post" action=`/forum/admin/comments/${comment._id}/status` data-ajax)
+                      input(type="hidden" name="status" value=comment.status === 'hidden' ? 'visible' : 'hidden')
+                      button.btn.btn-sm.btn-outline-warning(type="submit")= comment.status === 'hidden' ? 'Hiện bình luận' : 'Ẩn bình luận'
+                    form(method="post" action=`/forum/admin/comments/${comment._id}/delete` data-confirm="Xóa vĩnh viễn bình luận này?" data-ajax)
+                      button.btn.btn-sm.btn-outline-danger(type="submit") Xóa
+                if me && post.status === 'published' && comment.status === 'visible'
+                  details.mt-3
+                    summary Trả lời
+                    form.mt-2(method="post" action=`/forum/${post._id}/comments/${comment._id}/replies` data-ajax="Đã gửi trả lời.")
+                      textarea.form-control.mb-2(name="content" required maxlength="2000" rows="2" placeholder=`Trả lời ${comment.author ? (comment.author.fullName || comment.author.username) : 'bình luận này'}`)
+                      button.btn.btn-sm.btn-outline-primary(type="submit") Gửi trả lời
+
+                if comment.replies.length
+                  .forum-replies.mt-3
+                    each reply in comment.replies
+                      article.forum-reply.mb-2(
+                        id=`comment-${reply._id}`
+                        class=reply.author && reply.author.role === 'admin' ? 'forum-comment-admin' : ''
+                      )
+                        .d-flex.flex-wrap.align-items-center.gap-2.mb-1
+                          +authorLabel(reply.author)
+                          time.forum-meta(datetime=reply.created_at.toISOString())= new Date(reply.created_at).toLocaleString('vi-VN')
+                          if reply.status === 'hidden'
+                            span.badge.text-bg-secondary Đang ẩn
+                        p.forum-content.mb-0= reply.content
+                        if isAdmin
+                          .forum-actions.mt-2
+                            form(method="post" action=`/forum/admin/comments/${reply._id}/status` data-ajax)
+                              input(type="hidden" name="status" value=reply.status === 'hidden' ? 'visible' : 'hidden')
+                              button.btn.btn-sm.btn-outline-warning(type="submit")= reply.status === 'hidden' ? 'Hiện trả lời' : 'Ẩn trả lời'
+                            form(method="post" action=`/forum/admin/comments/${reply._id}/delete` data-confirm="Xóa vĩnh viễn trả lời này?" data-ajax)
+                              button.btn.btn-sm.btn-outline-danger(type="submit") Xóa
+        else
+          p.text-muted Chưa có bình luận nào.
+
+      if me && post.status === 'published'
+        .collapse(id="forum-comment-form")
+          form.card.forum-card.mt-3(method="post" action=`/forum/${post._id}/comments` data-ajax="Đã đăng bình luận.")
+            .card-body
+              label.form-label(for="commentContent") Viết bình luận
+              textarea#commentContent.form-control.mb-2(name="content" required maxlength="2000" rows="2")
+              button.btn.btn-sm.btn-primary(type="submit") Gửi bình luận
+      else if !me && post.status === 'published'
+        p
+          a(href="/auth/login") Đăng nhập để bình luận

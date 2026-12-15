@@ -1,0 +1,13 @@
+extends ../layouts/main
+
+block content
+  section.error-page
+    .error-panel
+      .error-code 404
+      .error-icon(aria-hidden="true") ?
+      p.error-kicker Không tìm thấy trang
+      h1 Trang hoặc tài nguyên này không tồn tại
+      p.error-description Liên kết có thể đã thay đổi, bị xóa hoặc bạn đã nhập sai đường dẫn.
+      .error-actions
+        a.btn.error-primary(href="/") Về trang chủ
+        a.btn.error-secondary(href="/forum") Mở diễn đàn

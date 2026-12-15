@@ -1,0 +1,63 @@
+mixin card(post)
+  article.card.forum-card.h-100(data-post=String(post._id))
+    .card-body.d-flex.flex-column
+      h2.h5
+        a.forum-post-title(href=`/forum/${post._id}`)= post.title
+      .d-flex.align-items-center.gap-2.text-muted.small.mb-3
+        if post.author && post.author.avatar && post.author.avatar.url
+          img.forum-avatar(src=post.author.avatar.url alt="" loading="lazy")
+        else
+          span.forum-avatar-placeholder(aria-hidden="true")= (post.author && (post.author.fullName || post.author.username) || 'U').charAt(0).toUpperCase()
+        span= post.author ? (post.author.fullName || post.author.username) : 'Người dùng đã xoá'
+        span ·
+        time(datetime=post.created_at.toISOString())= new Date(post.created_at).toLocaleDateString('vi-VN')
+        //- span ·
+        //- span #{post.likeCount || 0} lượt thích
+        if post.status === 'hidden'
+          span.badge.text-bg-secondary Đang ẩn
+      if post.images && post.images.length
+        a(href=`/forum/${post._id}`)
+          img.forum-thumbnail(src=post.images[0].url alt="" loading="lazy")
+      p.forum-post-preview= post.content.length > 180 ? post.content.slice(0, 180) + '…' : post.content
+      .forum-card-actions.mt-auto
+        if me
+          form(method="post" action=`/forum/${post._id}/like` data-ajax)
+            button.forum-icon-action(class=post.liked ? 'active' : '' type="submit" title=post.liked ? 'Bỏ thích' : 'Thích')
+              span= post.liked ? '♥' : '♡'
+              span= post.likeCount || 0
+          form(method="post" action=`/forum/${post._id}/save` data-ajax)
+            button.forum-icon-action(class=post.saved ? 'active' : '' type="submit" title=post.saved ? 'Bỏ lưu' : 'Lưu yêu thích')
+              span= post.saved ? '★' : '☆'
+          a.forum-icon-action(href=`/forum/${post._id}#comments` title="Bình luận")
+            span 💬
+            span= post.commentCount || 0
+          button.forum-icon-action(type="button" data-bs-toggle="collapse" data-bs-target=`#report-card-${post._id}` title="Báo cáo")
+            span ⚑
+        else
+          a.forum-icon-action(href="/auth/login" title="Thích")
+            span ♡
+            span= post.likeCount || 0
+          a.forum-icon-action(href="/auth/login" title="Lưu yêu thích")
+            span ☆
+          a.forum-icon-action(href=`/forum/${post._id}#comments` title="Bình luận")
+            span 💬
+            span= post.commentCount || 0
+      if me
+        .collapse.mt-2(id=`report-card-${post._id}`)
+          form(method="post" action=`/forum/${post._id}/report` data-ajax="Đã gửi báo cáo.")
+            .input-group.input-group-sm
+              input.form-control(type="text" name="reason" maxlength="500" required placeholder="Lý do báo cáo")
+              button.btn.btn-outline-danger(type="submit") Gửi
+
+mixin pager(page, pages, query)
+  if pages > 1
+    nav.mt-4(aria-label="Phân trang diễn đàn")
+      ul.pagination.justify-content-center
+        if page > 1
+          li.page-item
+            a.page-link(href=`?page=${page - 1}${query || ''}`) Trước
+        li.page-item.disabled
+          span.page-link Trang #{page}/#{pages}
+        if page < pages
+          li.page-item
+            a.page-link(href=`?page=${page + 1}${query || ''}`) Sau

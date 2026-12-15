@@ -1,0 +1,76 @@
+extends ../layouts/main
+
+block content
+  .row.justify-content-center
+    .col-lg-8
+      h1.h3.mb-4 Hồ sơ cá nhân
+      p
+        a.btn.btn-outline-primary(href="/forum/me") Bài viết và mục yêu thích của tôi
+      if error
+        .alert.alert-danger= error
+      if success
+        .alert.alert-success= success
+
+      .card.mb-4
+        .card-body
+          h2.h5.mb-3 Ảnh đại diện
+          .d-flex.align-items-center.gap-3.mb-3
+            if profile.avatar && profile.avatar.url
+              img.rounded-circle(
+                src=profile.avatar.url
+                alt="Ảnh đại diện"
+                width="96"
+                height="96"
+                style="object-fit:cover"
+              )
+            else
+              .rounded-circle.bg-secondary.text-white.d-flex.align-items-center.justify-content-center(
+                style="width:96px;height:96px"
+              ) Chưa có ảnh
+            div
+              p.mb-1.fw-semibold= profile.username
+              small.text-muted JPG, PNG hoặc WEBP. Tối đa 2 MB.
+          form(method="post" action="/user/profile/avatar" enctype="multipart/form-data" data-profile-ajax="Đã cập nhật ảnh đại diện.")
+            .mb-3
+              input.form-control(type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required)
+            button.btn.btn-outline-primary(type="submit") Tải ảnh đại diện
+
+      .card
+        .card-body
+          h2.h5.mb-3 Thông tin cá nhân
+          form(method="post" action="/user/profile" data-profile-ajax="Đã cập nhật thông tin cá nhân.")
+            .mb-3
+              label.form-label(for="username") Username
+              input#username.form-control(type="text" name="username" minlength="3" maxlength="30" value=profile.username required)
+              .form-text Chỉ gồm chữ, số và dấu gạch dưới.
+            .mb-3
+              label.form-label(for="email") Email
+              input#email.form-control(type="email" name="email" value=profile.email required)
+            .mb-3
+              label.form-label(for="fullName") Tên hiển thị
+              input#fullName.form-control(type="text" name="fullName" maxlength="60" value=profile.fullName || '')
+            .mb-3
+              label.form-label(for="bio") Giới thiệu
+              textarea#bio.form-control(name="bio" rows="4" maxlength="300")= profile.bio || ''
+            button.btn.btn-primary(type="submit") Lưu thay đổi
+
+      .card.mt-4
+        .card-body
+          h2.h5.mb-3 Đổi mật khẩu
+          form(method="post" action="/user/profile/password" data-profile-ajax="Đã đổi mật khẩu thành công.")
+            .mb-3
+              label.form-label(for="currentPassword") Mật khẩu hiện tại
+              .input-group
+                input#currentPassword.form-control(type="password" name="currentPassword" minlength="5" required)
+                button.btn.btn-outline-secondary(type="button" data-password-toggle aria-controls="currentPassword" aria-label="Hiện mật khẩu hiện tại") Hiện
+            .mb-3
+              label.form-label(for="newPassword") Mật khẩu mới
+              .input-group
+                input#newPassword.form-control(type="password" name="newPassword" minlength="8" maxlength="72" required)
+                button.btn.btn-outline-secondary(type="button" data-password-toggle aria-controls="newPassword" aria-label="Hiện mật khẩu mới") Hiện
+            .mb-3
+              label.form-label(for="confirmPassword") Nhập lại mật khẩu mới
+              .input-group
+                input#confirmPassword.form-control(type="password" name="confirmPassword" minlength="8" maxlength="72" required)
+                button.btn.btn-outline-secondary(type="button" data-password-toggle aria-controls="confirmPassword" aria-label="Hiện mật khẩu xác nhận") Hiện
+            button.btn.btn-primary(type="submit") Đổi mật khẩu

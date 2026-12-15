@@ -1,0 +1,13 @@
+extends ../layouts/main
+
+block content
+  section.error-page
+    .error-panel
+      .error-code 400
+      .error-icon(aria-hidden="true") ?
+      p.error-kicker Yêu cầu không hợp lệ
+      h1 Hệ thống không thể xử lý yêu cầu này
+      p.error-description Dữ liệu gửi lên có thể bị thiếu hoặc không đúng định dạng. Vui lòng kiểm tra lại rồi thử lần nữa.
+      .error-actions
+        a.btn.error-primary(href="/") Về trang chủ
+        button.btn.error-secondary(type="button" onclick="history.back()") Quay lại trang trước

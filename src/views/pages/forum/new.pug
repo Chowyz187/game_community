@@ -1,0 +1,24 @@
+extends layout
+
+block content
+  .forum-page
+    .row.justify-content-center
+      .col-lg-9.col-xl-8
+        a.link-secondary.text-decoration-none(href="/forum") ← Quay lại diễn đàn
+        h1.h2.mt-3.mb-4 Đăng bài mới
+        if error
+          .alert.alert-danger(role="alert")= error
+        form.card.forum-card(method="post" action="/forum" enctype="multipart/form-data")
+          .card-body
+            .mb-3
+              label.form-label(for="title") Tiêu đề
+              input#title.form-control(name="title" required maxlength="150" value=values.title || '')
+            .mb-3
+              label.form-label(for="content") Nội dung
+              textarea#content.form-control(name="content" required maxlength="10000" rows="10")= values.content || ''
+            .mb-3
+              label.form-label(for="images") Ảnh đính kèm
+              input#images.form-control(type="file" name="images" multiple accept="image/jpeg,image/png,image/webp,image/gif")
+              .form-text Tối đa 4 ảnh, JPG/PNG/WEBP/GIF, tối đa 5 MB mỗi ảnh.
+            p.small.text-muted.mb-3 Video chưa được hỗ trợ.
+            button.btn.btn-primary(type="submit") Đăng bài

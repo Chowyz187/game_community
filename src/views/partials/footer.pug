@@ -1,0 +1,28 @@
+footer.site-footer
+  .container
+    .row.g-4
+      .col-lg-5
+        a.site-footer-brand(href="/")
+          span.site-brand-mark GC
+          span Game Community
+        p.site-footer-description Kết nối cộng đồng game thủ, chia sẻ đánh giá và theo dõi các chủ đề game nổi bật.
+      .col-6.col-lg-2
+        h2 Liên kết
+        a(href="/") Trang chủ
+        a(href="/games") Đánh giá game
+        a(href="/forum") Diễn đàn
+      .col-6.col-lg-2
+        h2 Thành viên
+        if isAuthenticated
+          a(href="/forum/me") Bài viết của tôi
+          a(href="/user/profile") Hồ sơ
+        else
+          a(href="/auth/login") Đăng nhập
+          a(href="/auth/register") Đăng ký
+      .col-lg-3
+        h2 Kết nối
+        p.small.mb-2 Cập nhật tin tức và đánh giá mới nhất từ cộng đồng.
+        a.site-footer-contact(href="/games") Khám phá game →
+    .site-footer-bottom
+      small © #{new Date().getFullYear()} Game Community
+      small Được xây dựng cho cộng đồng game thủ

@@ -1,0 +1,136 @@
+extends ../layout
+
+block content
+  .d-flex.flex-wrap.justify-content-between.align-items-center.gap-3.mb-3
+    div
+      h1.h3.mb-1 Quản lý tài khoản
+      p.text-muted.mb-0 Tìm kiếm, lọc và chỉnh sửa thông tin tài khoản.
+    a.btn.btn-outline-secondary(href="/admin") Tổng quan
+
+  if message
+    .alert.alert-success= message
+
+  form.card.mb-3(method="get" action="/admin/users")
+    .card-body
+      .row.g-2.align-items-end
+        .col-md-4
+          label.form-label.small(for="userSearch") Tìm kiếm
+          .input-group
+            span.input-group-text 🔍
+            input#userSearch.form-control(type="search" name="q" placeholder="Username, email, tên..." value=keyword)
+        .col-md-2
+          label.form-label.small(for="roleFilter") Vai trò
+          select#roleFilter.form-select(name="role")
+            option(value="" selected=!roleFilter) Tất cả
+            option(value="user" selected=roleFilter === 'user') User
+            option(value="admin" selected=roleFilter === 'admin') Admin
+        .col-md-2
+          label.form-label.small(for="statusFilter") Trạng thái
+          select#statusFilter.form-select(name="status")
+            option(value="" selected=!statusFilter) Tất cả
+            option(value="active" selected=statusFilter === 'active') Hoạt động
+            option(value="disabled" selected=statusFilter === 'disabled') Đã khóa
+        .col-md-2
+          label.form-label.small(for="dateSort") Ngày tạo
+          select#dateSort.form-select(name="date")
+            option(value="newest" selected=dateSort === 'newest') Mới nhất
+            option(value="oldest" selected=dateSort === 'oldest') Cũ nhất
+        .col-md-2.d-flex.gap-2
+          button.btn.btn-primary(type="submit") Lọc
+          a.btn.btn-outline-secondary(href="/admin/users") Xóa
+
+  p.text-muted Tổng cộng #{total} tài khoản
+
+  .card
+    .card-body.p-0
+      .table-responsive
+        table.table.table-hover.align-middle.mb-0
+          thead
+            tr
+              th Tài khoản
+              th Email
+              th Vai trò
+              th Trạng thái
+              th Ngày tạo
+              th.text-end Thao tác
+          tbody
+            if users.length
+              each item in users
+                tr
+                  td
+                    .d-flex.align-items-center.gap-2
+                      if item.avatar && item.avatar.url
+                        img.rounded-circle(src=item.avatar.url width="38" height="38" style="object-fit:cover" alt="")
+                      else
+                        .rounded-circle.bg-secondary.text-white.d-inline-grid.place-items-center(style="width:38px;height:38px")= item.username.charAt(0).toUpperCase()
+                      div
+                        strong= item.username
+                        if item.fullName
+                          br
+                          small.text-muted= item.fullName
+                  td
+                    span.d-inline-block.text-truncate(style="max-width:220px")= item.email
+                  td
+                    span.badge(class=item.role === 'admin' ? 'text-bg-primary' : 'text-bg-secondary')= item.role === 'admin' ? 'Admin' : 'User'
+                  td
+                    span.badge(class=item.status === 'active' ? 'text-bg-success' : 'text-bg-danger')= item.status === 'active' ? 'Hoạt động' : 'Đã khóa'
+                  td= item.created_at ? new Date(item.created_at).toLocaleDateString('vi-VN') : '-'
+                  td
+                    if item._id.toString() !== currentAdminId
+                      .d-flex.justify-content-end.gap-1
+                        button.admin-icon-btn(type="button" title="Chỉnh sửa tài khoản" data-bs-toggle="collapse" data-bs-target=`#edit-user-${item._id}`) ✎
+                        form(method="post" action=`/admin/users/${item._id}/status` data-ajax)
+                          button.admin-icon-btn(class=item.status === 'active' ? 'danger' : 'success' type="submit" title=item.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa tài khoản')
+                            = item.status === 'active' ? '⛔' : '✓'
+                        form(method="post" action=`/admin/users/${item._id}/delete` data-confirm="Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu liên quan?" data-ajax)
+                          button.admin-icon-btn.danger(type="submit" title="Xóa vĩnh viễn") 🗑
+                    else
+                      small.text-muted Tài khoản hiện tại
+                if item._id.toString() !== currentAdminId
+                  tr
+                    td(colspan="6").p-0.border-0
+                      .collapse(id=`edit-user-${item._id}`)
+                        .bg-light.p-3
+                          form.row.g-2(method="post" action=`/admin/users/${item._id}/update` data-ajax)
+                            .col-md-2
+                              label.form-label.small(for=`username-${item._id}`) Username
+                              input.form-control.form-control-sm(id=`username-${item._id}` name="username" minlength="3" maxlength="30" value=item.username)
+                            .col-md-3
+                              label.form-label.small(for=`email-${item._id}`) Email
+                              input.form-control.form-control-sm(id=`email-${item._id}` name="email" type="email" value=item.email)
+                            .col-md-2
+                              label.form-label.small(for=`name-${item._id}`) Tên hiển thị
+                              input.form-control.form-control-sm(id=`name-${item._id}` name="fullName" maxlength="60" value=item.fullName || '')
+                            .col-md-2
+                              label.form-label.small(for=`role-${item._id}`) Vai trò
+                              select.form-select.form-select-sm(id=`role-${item._id}` name="role")
+                                option(value="user" selected=item.role === 'user') User
+                                //- option(value="admin" selected=item.role === 'admin') Admin
+                            .col-md-2
+                              label.form-label.small(for=`status-${item._id}`) Trạng thái
+                              select.form-select.form-select-sm(id=`status-${item._id}` name="status")
+                                option(value="active" selected=item.status === 'active') Hoạt động
+                                option(value="disabled" selected=item.status === 'disabled') Đã khóa
+                            .col-md-3
+                              label.form-label.small(for=`password-${item._id}`) Mật khẩu mới
+                              .input-group.input-group-sm
+                                input.form-control(id=`password-${item._id}` name="password" type="password" minlength="5" maxlength="72" placeholder="Bỏ trống nếu không đổi")
+                                button.btn.btn-outline-secondary(type="button" data-password-toggle aria-controls=`password-${item._id}` aria-label="Hiện mật khẩu") Hiện
+                            .col-12.d-flex.justify-content-end.gap-2
+                              button.btn.btn-sm.btn-primary(type="submit") Lưu thay đổi
+                              button.btn.btn-sm.btn-outline-secondary(type="button" data-bs-toggle="collapse" data-bs-target=`#edit-user-${item._id}`) Hủy
+            else
+              tr
+                td(colspan="6").text-center.py-4 Không tìm thấy tài khoản.
+
+  if totalPages > 1
+    nav.mt-3(aria-label="Phân trang tài khoản")
+      ul.pagination.justify-content-center
+        if page > 1
+          li.page-item
+            a.page-link(href=`/admin/users?page=${page - 1}&q=${encodeURIComponent(keyword)}&role=${roleFilter}&status=${statusFilter}&date=${dateSort}`) Trước
+        li.page-item.disabled
+          span.page-link Trang #{page}/#{totalPages}
+        if page < totalPages
+          li.page-item
+            a.page-link(href=`/admin/users?page=${page + 1}&q=${encodeURIComponent(keyword)}&role=${roleFilter}&status=${statusFilter}&date=${dateSort}`) Sau

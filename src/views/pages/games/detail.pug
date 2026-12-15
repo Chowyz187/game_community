@@ -1,0 +1,188 @@
+extends ../../layouts/main
+
+block content
+  if message
+    .alert.alert-info= message
+
+  if game.bannerImage && game.bannerImage.url
+    img.w-100.rounded-4.mb-4(src=game.bannerImage.url alt=game.title style="max-height:360px;object-fit:cover")
+
+  if topics && topics.length
+    .d-flex.flex-wrap.gap-2.mb-4
+      each topic in topics
+        a.btn.btn-sm(class=selectedTopic && String(selectedTopic._id) === String(topic._id) ? 'btn-dark' : 'btn-outline-dark' href=`/games/${game.slug}?topic=${topic.slug}`)= topic.title
+
+  .row.g-4.mb-4
+    .col-md-4
+      if game.coverImage && game.coverImage.url
+        img.img-fluid.rounded.shadow-sm(src=game.coverImage.url alt=game.title)
+      else
+        .bg-body-secondary.rounded.d-flex.align-items-center.justify-content-center(style="min-height:260px")
+          span.text-muted Chưa có ảnh bìa
+    .col-md-8
+      h1.h2= game.title
+      if game.genres && game.genres.length
+        p.text-muted= game.genres.join(' · ')
+      p= game.description || 'Chưa có mô tả cho trò chơi này.'
+      if game.article
+        article.mt-3(style="white-space:pre-line")= game.article
+      .card.border-0.bg-body-tertiary
+        .card-body
+          .d-flex.align-items-center.gap-3
+            div
+              .text-muted.small Điểm cộng đồng
+              .display-5.fw-bold.text-warning= Number(game.averageRating || 0).toFixed(1)
+            div
+              .text-muted.small trên 10 điểm
+              strong= `${game.reviewCount || 0} lượt đánh giá`
+
+  hr.my-4
+  .row.g-4
+    .col-lg-5
+      .card.shadow-sm
+        .card-body
+          h2.h4.mb-3= ownReview ? 'Cập nhật đánh giá của bạn' : 'Đánh giá trò chơi'
+          if currentUser
+            form(method="post" action=`/games/${game.slug}/reviews`)
+              input(type="hidden" name="topic" value=selectedTopic ? selectedTopic.slug : '')
+              each pair in scoreLabels
+                - const initialScore = ownReview && ownReview.scores ? ownReview.scores[pair[0]] : 8
+                .mb-3
+                  label.form-label.d-flex.justify-content-between
+                    span= pair[1]
+                    strong.text-primary(id=`value-${pair[0]}`)= initialScore
+                  input.form-range(
+                    type="range"
+                    name=pair[0]
+                    min="0"
+                    max="10"
+                    step="1"
+                    value=initialScore
+                    oninput=`document.getElementById('value-${pair[0]}').textContent=this.value`
+                  )
+              .mb-3
+                label.form-label(for="reviewContent") Nhận xét của bạn
+                textarea#reviewContent.form-control(name="content" rows="5" maxlength="3000" placeholder="Chia sẻ trải nghiệm của bạn về trò chơi...")= ownReview ? ownReview.content : ''
+              button.btn.btn-primary.w-100(type="submit")= ownReview ? 'Cập nhật đánh giá' : 'Gửi đánh giá'
+            if ownReview
+              form.mt-2(method="post" action=`/games/${game.slug}/reviews/${ownReview._id}/delete` data-confirm="Bạn chắc chắn muốn xóa đánh giá này?")
+                button.btn.btn-outline-danger.btn-sm.w-100(type="submit") Xóa đánh giá của tôi
+          else
+            p.text-muted Đăng nhập để chấm điểm và viết nhận xét.
+            a.btn.btn-primary(href="/auth/login") Đăng nhập
+          p.small.text-muted.mt-3.mb-0 Mỗi tài khoản chỉ có một đánh giá cho mỗi game. Bạn có thể cập nhật bất cứ lúc nào.
+
+    .col-lg-7
+      .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+        h2.h4.mb-0 Đánh giá từ cộng đồng
+        span.text-muted.small= `${reviews.length} kết quả`
+      form.card.shadow-sm.mb-3(method="get" action=`/games/${game.slug}`)
+        .card-body
+          if selectedTopic
+            input(type="hidden" name="topic" value=selectedTopic.slug)
+          .row.g-2
+            .col-6.col-md-3
+              label.form-label.small(for="overallMin") Điểm tổng
+              select#overallMin.form-select.form-select-sm(name="overallMin")
+                option(value="0" selected=reviewFilters.overallMin === 0) Tất cả
+                option(value="5" selected=reviewFilters.overallMin === 5) Từ 5/10
+                option(value="6" selected=reviewFilters.overallMin === 6) Từ 6/10
+                option(value="7" selected=reviewFilters.overallMin === 7) Từ 7/10
+                option(value="8" selected=reviewFilters.overallMin === 8) Từ 8/10
+                option(value="9" selected=reviewFilters.overallMin === 9) Từ 9/10
+            .col-6.col-md-3
+              label.form-label.small(for="category") Loại điểm
+              select#category.form-select.form-select-sm(name="category")
+                option(value="" selected=!reviewFilters.scoreCategory) Tất cả loại
+                each pair in scoreLabels
+                  option(value=pair[0] selected=reviewFilters.scoreCategory === pair[0])= pair[1]
+            .col-6.col-md-3
+              label.form-label.small(for="categoryMin") Điểm loại
+              select#categoryMin.form-select.form-select-sm(name="categoryMin")
+                option(value="0" selected=reviewFilters.categoryMin === 0) Tất cả
+                option(value="5" selected=reviewFilters.categoryMin === 5) Từ 5/10
+                option(value="6" selected=reviewFilters.categoryMin === 6) Từ 6/10
+                option(value="7" selected=reviewFilters.categoryMin === 7) Từ 7/10
+                option(value="8" selected=reviewFilters.categoryMin === 8) Từ 8/10
+                option(value="9" selected=reviewFilters.categoryMin === 9) Từ 9/10
+            .col-6.col-md-3
+              label.form-label.small(for="reviewSort") Sắp xếp
+              select#reviewSort.form-select.form-select-sm(name="sort")
+                option(value="highest" selected=reviewFilters.sort === 'highest') Điểm cao nhất
+                option(value="lowest" selected=reviewFilters.sort === 'lowest') Điểm thấp nhất
+                option(value="newest" selected=reviewFilters.sort === 'newest') Mới nhất
+                option(value="oldest" selected=reviewFilters.sort === 'oldest') Cũ nhất
+          .d-flex.flex-wrap.gap-2.mt-3
+            button.btn.btn-sm.btn-primary(type="submit") Áp dụng bộ lọc
+            a.btn.btn-sm.btn-outline-secondary(href=selectedTopic ? `/games/${game.slug}?topic=${selectedTopic.slug}` : `/games/${game.slug}`) Xóa lọc
+      if reviews.length
+        each review in reviews
+          - const reviewId = String(review._id)
+          - const isLiked = likedIds.includes(reviewId)
+          - const reviewComments = commentsByReview[reviewId] || []
+          article.card.shadow-sm.mb-3(id=`review-${review._id}`)
+            .card-body
+              .d-flex.justify-content-between.gap-2
+                div
+                  strong= review.user ? (review.user.fullName || review.user.username) : 'Tài khoản đã xóa'
+                  if review.user && review.user.role === 'admin'
+                    span.badge.text-bg-primary.ms-2 ADMIN
+                  .small.text-muted= review.created_at ? new Date(review.created_at).toLocaleDateString('vi-VN') : ''
+                .text-end
+                  .fs-4.fw-bold.text-warning= `${Number(review.rating).toFixed(1)}/10`
+                  small.text-muted Điểm tổng
+              if review.content
+                p.mt-3.mb-3(style="white-space:pre-line")= review.content
+              if review.scores
+                details.review-score-details.mb-2
+                  summary
+                    span Xem điểm chi tiết
+                    span.score-summary-arrow
+                  .row.g-2.small.mt-2
+                    each pair in scoreLabels
+                      .col-6.col-md
+                        .text-muted= pair[1]
+                        strong= `${review.scores[pair[0]]}/10`
+              .review-action-row.d-flex.align-items-center.gap-1.py-2
+                if currentUser && review.user && String(review.user._id) !== String(currentUser._id)
+                  form(method="post" action=`/games/${game.slug}/reviews/${review._id}/like`)
+                    button.review-action-btn(class=isLiked ? 'active' : '' type="submit" title=isLiked ? 'Bỏ thích' : 'Thích')
+                      span.review-action-icon= isLiked ? '♥' : '♡'
+                      span= `${review.likeCount || 0}`
+                else
+                  span.review-action-count
+                    span.review-action-icon ♡
+                    span= `${review.likeCount || 0}`
+                button.review-action-btn(type="button" data-bs-toggle="collapse" data-bs-target=`#comment-form-${review._id}` aria-expanded="false")
+                  span.review-action-icon 💬
+                  span= `${reviewComments.length}`
+                if currentUser && review.user && String(review.user._id) !== String(currentUser._id)
+                  button.review-action-btn.ms-auto(type="button" data-bs-toggle="collapse" data-bs-target=`#report-${review._id}` aria-expanded="false" title="Báo cáo")
+                    span.review-action-icon ⚑
+                    span Báo cáo
+              if currentUser && review.user && String(review.user._id) !== String(currentUser._id)
+                .collapse.mt-2(id=`report-${review._id}`)
+                  form(method="post" action=`/games/${game.slug}/reviews/${review._id}/report`)
+                    .input-group
+                      input.form-control(type="text" name="reason" maxlength="500" required placeholder="Lý do báo cáo")
+                      button.btn.btn-outline-danger(type="submit") Gửi
+              .review-comments
+              if reviewComments.length
+                each comment in reviewComments
+                  .review-comment-item
+                    .review-comment-avatar= comment.user ? (comment.user.fullName || comment.user.username).charAt(0).toUpperCase() : 'U'
+                    .review-comment-body
+                      .d-flex.align-items-center.gap-1
+                        strong.small= comment.user ? (comment.user.fullName || comment.user.username) : 'Người dùng'
+                        if comment.user && comment.user.role === 'admin'
+                          span.badge.text-bg-primary ADMIN
+                      p.small.mb-0= comment.content
+              if currentUser
+                .collapse(id=`comment-form-${review._id}`)
+                  form.review-comment-form.mt-2(method="post" action=`/games/${game.slug}/reviews/${review._id}/comments`)
+                    .review-comment-avatar= currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : currentUser.username.charAt(0).toUpperCase()
+                    .input-group
+                      input.form-control.form-control-sm(type="text" name="content" maxlength="1500" required placeholder="Viết bình luận...")
+                      button.btn.btn-sm.btn-primary(type="submit") Gửi
+      else
+        .alert.alert-light.border Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ trải nghiệm!

@@ -1,0 +1,13 @@
+extends ../layouts/main
+
+block content
+  section.error-page
+    .error-panel
+      .error-code 500
+      .error-icon(aria-hidden="true") !
+      p.error-kicker Lỗi máy chủ
+      h1 Hệ thống đang gặp sự cố tạm thời
+      p.error-description= message || 'Không thể hoàn tất yêu cầu lúc này. Vui lòng thử lại sau ít phút.'
+      .error-actions
+        a.btn.error-primary(href="/") Về trang chủ
+        button.btn.error-secondary(type="button" onclick="location.reload()") Thử lại

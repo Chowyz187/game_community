@@ -1,0 +1,54 @@
+extends layout
+include _card
+
+block content
+  .forum-page(data-list data-live="list")
+    .d-flex.flex-wrap.justify-content-between.align-items-center.gap-3.mb-4
+      div
+        h1.h2.mb-1 Diễn đàn
+        p.text-muted.mb-0 Chia sẻ, thảo luận và kết nối cùng cộng đồng.
+      if me
+        a.btn.btn-primary(href="/forum/new") Đăng bài mới
+      else
+        a.btn.btn-primary(href="/auth/login") Đăng nhập để đăng bài
+
+    form.card.forum-card.mb-4(method="get" action="/forum")
+      .card-body
+        .row.g-2.align-items-end
+          .col-md-6
+            label.form-label.small(for="forumSearch") Tìm kiếm thông minh
+            .input-group
+              span.input-group-text 🔍
+              input#forumSearch.form-control(
+                type="search"
+                name="q"
+                value=search || ''
+                maxlength="100"
+                placeholder="Tìm theo tiêu đề hoặc nội dung..."
+              )
+          .col-md-3
+            label.form-label.small(for="forumSort") Lọc bài viết
+            select#forumSort.form-select(name="sort")
+              option(value="newest" selected=sort === 'newest') Mới nhất
+              option(value="oldest" selected=sort === 'oldest') Cũ nhất
+              option(value="likes" selected=sort === 'likes') Nhiều lượt thích
+              option(value="hot" selected=sort === 'hot') Nhiều bình luận
+          .col-md-3.d-flex.gap-2
+            button.btn.btn-primary(type="submit") Tìm kiếm
+            a.btn.btn-outline-secondary(href="/forum") Xóa
+        if search
+          p.small.text-muted.mb-0.mt-2
+            | #{total} kết quả cho
+            strong  "#{search}"
+
+    if posts.length
+      .row.g-3
+        each post in posts
+          .col-sm-6.col-lg-4.col-xl-3
+            +card(post)
+      +pager(page, pages, `&q=${encodeURIComponent(search || '')}&sort=${encodeURIComponent(sort)}`)
+    else
+      .card.forum-card
+        .card-body.text-center.py-5
+          h2.h5 Chưa có bài viết nào
+          p.text-muted.mb-0 Hãy là người đầu tiên chia sẻ với cộng đồng.

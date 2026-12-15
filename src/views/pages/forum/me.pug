@@ -1,0 +1,49 @@
+extends layout
+include _card
+
+block content
+  .forum-page(data-list data-live="list")
+    .d-flex.flex-wrap.justify-content-between.align-items-center.gap-3.mb-4
+      div
+        h1.h2.mb-1 Không gian cá nhân
+        p.text-muted.mb-0 Quản lý bài viết đã đăng, bài đã thích và bài đã lưu.
+      a.btn.btn-primary(href="/forum/new") Đăng bài mới
+
+    ul.nav.nav-pills.gap-2.mb-4.personal-tabs(role="tablist")
+      li.nav-item(role="presentation")
+        button.nav-link.active(type="button" data-bs-toggle="tab" data-bs-target="#mine-posts") Bài đã đăng
+      li.nav-item(role="presentation")
+        button.nav-link(type="button" data-bs-toggle="tab" data-bs-target="#mine-liked") Bài đã thích
+      li.nav-item(role="presentation")
+        button.nav-link(type="button" data-bs-toggle="tab" data-bs-target="#mine-saved") Bài yêu thích
+
+    .tab-content
+      #mine-posts.tab-pane.fade.show.active(role="tabpanel")
+        h2.h4.mb-3 Bài đã đăng
+        if posts.length
+          .row.g-3
+            each post in posts
+              .col-sm-6.col-lg-4
+                +card(post)
+        else
+          p.text-muted Bạn chưa đăng bài nào.
+
+      #mine-liked.tab-pane.fade(role="tabpanel")
+        h2.h4.mb-3 Bài đã thích
+        if liked.length
+          .row.g-3
+            each post in liked
+              .col-sm-6.col-lg-4
+                +card(post)
+        else
+          p.text-muted Bạn chưa thích bài viết nào.
+
+      #mine-saved.tab-pane.fade(role="tabpanel")
+        h2.h4.mb-3 Bài đã lưu
+        if favorites.length
+          .row.g-3
+            each post in favorites
+              .col-sm-6.col-lg-4
+                +card(post)
+        else
+          p.text-muted Bạn chưa lưu bài nào.

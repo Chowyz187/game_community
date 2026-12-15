@@ -1,0 +1,116 @@
+extends ../layout
+
+block pageScripts
+  script(src="/js/admin-games.js" defer)
+
+block content
+  .d-flex.flex-wrap.justify-content-between.align-items-center.gap-3.mb-4
+    div
+      h1.h3.mb-1 Quản lý chủ đề
+      p.text-muted.mb-0 Tạo chủ đề award, chuyên đề hoặc bài viết đánh giá.
+    .d-flex.gap-2
+      a.btn.btn-outline-secondary(href="/admin/games") Quản lý game
+      button.btn.btn-primary(type="button" data-bs-toggle="collapse" data-bs-target="#topicForm") + Thêm chủ đề
+
+  if message
+    .alert.alert-success= message
+
+  #topicForm.collapse.mb-4(class=topics.length ? '' : 'show')
+    .card
+      .card-body
+        h2.h5.mb-3 Thêm hoặc cập nhật chủ đề
+        form(method="post" action="/admin/topics" enctype="multipart/form-data" data-ajax)
+          input(type="hidden" name="topicId" value="")
+          .row.g-3
+            .col-md-4
+              label.form-label(for="topicTitle") Tên chủ đề
+              input#topicTitle.form-control(name="title" required maxlength="120")
+            .col-md-3
+              label.form-label(for="topicSlug") Slug
+              input#topicSlug.form-control(name="slug" maxlength="120" placeholder="tu-dong-tu-ten")
+            .col-md-2
+              label.form-label(for="topicKind") Loại
+              select#topicKind.form-select(name="kind")
+                option(value="award") Giải thưởng
+                option(value="feature") Chuyên đề
+                option(value="editorial") Bài viết
+            .col-md-1
+              label.form-label(for="topicYear") Năm
+              input#topicYear.form-control(name="year" type="number" min="2000" max="2100")
+            .col-md-2
+              label.form-label(for="topicStatus") Trạng thái
+              select#topicStatus.form-select(name="status")
+                option(value="published") Công khai
+                option(value="hidden") Ẩn
+            .col-md-8
+              label.form-label(for="topicDescription") Mô tả chủ đề
+              textarea#topicDescription.form-control(name="description" rows="3" maxlength="1000")
+            .col-md-4
+              label.form-label(for="topicCoverUrl") Ảnh chủ đề (URL)
+              input#topicCoverUrl.form-control(name="topicCoverUrl" type="url")
+          .mt-3.d-flex.gap-2
+            button.btn.btn-primary(type="submit") Lưu chủ đề
+            button.btn.btn-outline-secondary(type="reset") Làm mới
+
+  form.admin-filter-card(method="get" action="/admin/topics")
+    .card-body
+      .row.g-2.align-items-end
+        .col-lg-4.col-md-6
+          label.form-label(for="topicSearch") Tìm kiếm
+          .input-group
+            span.input-group-text 🔍
+            input#topicSearch.form-control(type="search" name="q" placeholder="Tên chủ đề, mô tả..." value=keyword)
+        .col-lg-2.col-md-6
+          label.form-label(for="topicKindFilter") Loại chủ đề
+          select#topicKindFilter.form-select(name="kind")
+            option(value="" selected=!kindFilter) Tất cả
+            option(value="award" selected=kindFilter === 'award') Giải thưởng
+            option(value="feature" selected=kindFilter === 'feature') Chuyên đề
+            option(value="editorial" selected=kindFilter === 'editorial') Bài viết
+        .col-lg-2.col-md-6
+          label.form-label(for="topicStatusFilter") Trạng thái
+          select#topicStatusFilter.form-select(name="status")
+            option(value="" selected=!statusFilter) Tất cả
+            option(value="published" selected=statusFilter === 'published') Công khai
+            option(value="hidden" selected=statusFilter === 'hidden') Đã ẩn
+        .col-lg-2.col-md-6
+          label.form-label(for="topicDate") Ngày tạo
+          select#topicDate.form-select(name="date")
+            option(value="newest" selected=dateSort === 'newest') Mới nhất
+            option(value="oldest" selected=dateSort === 'oldest') Cũ nhất
+        .col-lg-2.admin-filter-actions
+          button.btn.btn-primary(type="submit") Lọc
+          a.btn.btn-outline-secondary(href="/admin/topics") Xóa
+
+  .card
+    .card-body
+      h2.h5.mb-3 Danh sách chủ đề
+      .table-responsive
+        table.table.table-striped.align-middle
+          thead
+            tr
+              th Chủ đề
+              th Loại
+              th Năm
+              th Trạng thái
+              th Thao tác
+          tbody
+            if topics.length
+              each topic in topics
+                tr
+                  td
+                    strong= topic.title
+                    if topic.description
+                      br
+                      small.text-muted= topic.description
+                  td= topic.kind
+                  td= topic.year || '-'
+                  td
+                    span.badge(class=topic.status === 'published' ? 'text-bg-success' : 'text-bg-secondary')= topic.status === 'published' ? 'Công khai' : 'Ẩn'
+                  td
+                    //- button.admin-icon-btn(type="button" data-edit-topic=JSON.stringify(topic) title="Sửa chủ đề") ✎
+                    form.d-inline.ms-1(method="post" action=`/admin/topics/${topic._id}/delete` data-confirm="Xóa chủ đề này?" data-ajax)
+                      button.admin-icon-btn.danger(type="submit" title="Xóa chủ đề") 🗑
+            else
+              tr
+                td(colspan="5").text-center.text-muted Không có chủ đề.

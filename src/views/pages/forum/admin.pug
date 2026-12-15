@@ -1,0 +1,141 @@
+extends ../../admin/layout
+
+block pageScripts
+  script(src="/socket.io/socket.io.js" defer)
+  script(src="/js/forum.js" defer)
+  script(src="/js/admin-actions.js" defer)
+
+block content
+  .d-flex.flex-wrap.justify-content-between.align-items-center.gap-3.mb-4
+    div
+      h1.h3.mb-1 Quản lý diễn đàn
+      p.text-muted.mb-0 Chỉ quản lý báo cáo và bài viết tại trang này.
+    a.btn.btn-outline-secondary(href="/forum") Xem diễn đàn
+
+  section.mb-5
+    .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+      h2.h5.mb-0 Báo cáo (#{reportTotal})
+      .d-flex.gap-2
+        a.btn.btn-sm(class=reportStatus === 'pending' ? 'btn-primary' : 'btn-outline-secondary' href="?reportStatus=pending") Chờ xử lý
+        a.btn.btn-sm(class=reportStatus === 'resolved' ? 'btn-primary' : 'btn-outline-secondary' href="?reportStatus=resolved") Đã xử lý
+        a.btn.btn-sm(class=reportStatus === 'dismissed' ? 'btn-primary' : 'btn-outline-secondary' href="?reportStatus=dismissed") Đã bỏ qua
+        a.btn.btn-sm(class=reportStatus === 'all' ? 'btn-primary' : 'btn-outline-secondary' href="?reportStatus=all") Tất cả
+
+    if reports.length
+      .row.g-3
+        each report in reports
+          .col-lg-6
+            article.admin-content-card
+              .d-flex.justify-content-between.gap-2
+                div
+                  span.badge(class=report.status === 'pending' ? 'text-bg-warning' : report.status === 'resolved' ? 'text-bg-success' : 'text-bg-secondary')
+                    = report.status === 'pending' ? 'Chờ xử lý' : report.status === 'resolved' ? 'Đã xử lý' : 'Đã bỏ qua'
+                  h3.h6.mt-2.mb-1
+                    if report.post
+                      a(href=`/forum/${report.post._id}`)= report.post.title
+                    else
+                      | Bài viết không còn tồn tại
+                  p.small.text-muted.mb-0
+                    | Báo cáo bởi #{report.reporter ? report.reporter.username : 'Tài khoản đã xóa'}
+                if report.status === 'pending'
+                  .d-flex.gap-1
+                    if report.post
+                      form(method="post" action=`/forum/admin/posts/${report.post._id}/status` data-ajax)
+                        input(type="hidden" name="status" value=report.post.status === 'hidden' ? 'published' : 'hidden')
+                        button.admin-icon-btn.warning(type="submit" title=report.post.status === 'hidden' ? 'Hiện lại bài' : 'Tạm ẩn bài')= report.post.status === 'hidden' ? '↺' : '◉'
+                      form(method="post" action=`/forum/admin/posts/${report.post._id}/delete` data-confirm="Xóa vĩnh viễn bài viết?" data-ajax)
+                        button.admin-icon-btn.danger(type="submit" title="Xóa vĩnh viễn") 🗑
+                    form(method="post" action=`/forum/admin/reports/${report._id}/dismiss` data-ajax)
+                      button.admin-icon-btn(type="submit" title="Bỏ qua báo cáo") ×
+              p.admin-report-copy= report.reason
+    else
+      .home-empty Không có báo cáo trong mục này.
+
+    if reportPages > 1
+      nav.mt-3(aria-label="Phân trang báo cáo")
+        ul.pagination.justify-content-center
+          if reportPage > 1
+            li.page-item
+              a.page-link(href=`?reportStatus=${reportStatus}&reportPage=${reportPage - 1}`) Trước
+          li.page-item.disabled
+            span.page-link Trang #{reportPage}/#{reportPages}
+          if reportPage < reportPages
+            li.page-item
+              a.page-link(href=`?reportStatus=${reportStatus}&reportPage=${reportPage + 1}`) Sau
+
+  form.admin-filter-card(method="get" action="/forum/admin")
+    .card-body
+      .row.g-2.align-items-end
+        .col-lg-5.col-md-6
+          label.form-label(for="forumSearch") Tìm kiếm
+          .input-group
+            span.input-group-text 🔍
+            input#forumSearch.form-control(type="search" name="q" placeholder="Tiêu đề, nội dung, người đăng..." value=keyword)
+        .col-lg-2.col-md-6
+          label.form-label(for="forumStatusFilter") Trạng thái
+          select#forumStatusFilter.form-select(name="status")
+            option(value="" selected=!status) Tất cả
+            option(value="published" selected=status === 'published') Đang hiện
+            option(value="hidden" selected=status === 'hidden') Đang ẩn
+        .col-lg-2.col-md-6
+          label.form-label(for="forumDate") Ngày tạo
+          select#forumDate.form-select(name="date")
+            option(value="newest" selected=dateSort === 'newest') Mới nhất
+            option(value="oldest" selected=dateSort === 'oldest') Cũ nhất
+        .col-lg-3.admin-filter-actions
+          button.btn.btn-primary(type="submit") Lọc
+          a.btn.btn-outline-secondary(href="/forum/admin") Xóa
+
+  section
+    .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+      h2.h5.mb-0 Bài viết
+
+    if posts.length
+      .row.g-3
+        each post in posts
+          .col-lg-6
+            article.admin-post-card
+              .admin-post-cover
+                if post.images && post.images.length
+                  img(src=post.images[0].url alt=post.title)
+                else
+                  .admin-post-cover-placeholder POST
+              .admin-post-main
+                h3.h6
+                  a(href=`/forum/${post._id}`)= post.title
+                .admin-post-author
+                  if post.author && post.author.avatar && post.author.avatar.url
+                    img(src=post.author.avatar.url alt="")
+                  else
+                    span= post.author ? (post.author.fullName || post.author.username || 'U').charAt(0).toUpperCase() : 'U'
+                  div
+                    strong= post.author ? (post.author.fullName || post.author.username) : 'Tài khoản đã xóa'
+                    small #{post.status === 'hidden' ? 'Đang ẩn' : 'Đang hiện'} · #{new Date(post.created_at).toLocaleDateString('vi-VN')}
+                p.admin-post-preview= post.content.length > 130 ? post.content.slice(0, 130) + '…' : post.content
+                .admin-post-actions
+                  .forum-icon-action(title="Lượt thích")
+                    span ♥
+                    span= post.likeCount || 0
+                  a.forum-icon-action(href=`/forum/${post._id}#comments` title="Xem bình luận")
+                    span 💬
+                    span= post.commentCount || 0
+                  .ms-auto.d-flex.gap-1
+                    form(method="post" action=`/forum/admin/posts/${post._id}/status` data-ajax)
+                      input(type="hidden" name="status" value=post.status === 'hidden' ? 'published' : 'hidden')
+                      button.admin-icon-btn.warning(type="submit" title=post.status === 'hidden' ? 'Hiện lại' : 'Tạm ẩn')= post.status === 'hidden' ? '↺' : '◉'
+                    form(method="post" action=`/forum/admin/posts/${post._id}/delete` data-confirm="Xóa vĩnh viễn bài viết?" data-ajax)
+                      button.admin-icon-btn.danger(type="submit" title="Xóa vĩnh viễn") 🗑
+    else
+      .home-empty Chưa có bài viết nào.
+
+    if pages > 1
+      nav.mt-3(aria-label="Phân trang bài viết")
+        ul.pagination.justify-content-center
+          if page > 1
+            li.page-item
+              a.page-link(href=`?q=${encodeURIComponent(keyword)}&status=${status}&date=${dateSort}&page=${page - 1}`) Trước
+          li.page-item.disabled
+            span.page-link Trang #{page}/#{pages}
+          if page < pages
+            li.page-item
+              a.page-link(href=`?q=${encodeURIComponent(keyword)}&status=${status}&date=${dateSort}&page=${page + 1}`) Sau

@@ -1,0 +1,99 @@
+extends ../../layouts/main
+
+block content
+  if selectedTopic
+    .rounded-4.p-4.p-md-5.mb-4.text-white(style=`min-height:220px;background:#172033 ${selectedTopic.coverImage && selectedTopic.coverImage.url ? 'url('+selectedTopic.coverImage.url+') center/cover' : 'linear-gradient(135deg,#2b3672,#8a5cf5)'}`)
+      .bg-dark.bg-opacity-50.rounded-3.p-3(style="max-width:720px")
+        small.text-uppercase= selectedTopic.kind === 'award' ? 'Giải thưởng' : 'Chủ đề'
+        h1.h2.mb-2= selectedTopic.title
+        p.mb-0= selectedTopic.description || 'Khám phá các game trong chủ đề này.'
+  else
+    .d-flex.justify-content-between.align-items-center.mb-4
+      h1.h3.mb-0 Đánh giá game
+      span.text-muted= `${totalGames} trò chơi`
+
+  if topics && topics.length
+    .d-flex.flex-wrap.gap-2.mb-4
+      a.btn.btn-sm(class=!selectedTopic ? 'btn-dark' : 'btn-outline-dark' href="/games") Tất cả
+      each topic in topics
+        a.btn.btn-sm(class=selectedTopic && String(selectedTopic._id) === String(topic._id) ? 'btn-dark' : 'btn-outline-dark' href=`/topics/${topic.slug}`)= topic.title
+
+  form.card.shadow-sm.mb-4(method="get" action=topicPage ? `/topics/${selectedTopic.slug}` : '/games')
+    .card-body
+      if selectedTopic && !topicPage
+        input(type="hidden" name="topic" value=selectedTopic.slug)
+      .row.g-2
+        .col-6.col-md-2
+          label.form-label.small(for="gameGenre") Thể loại
+          select#gameGenre.form-select.form-select-sm(name="genre")
+            option(value="" selected=!gameFilters.genre) Tất cả
+            each genreOption in genreOptions
+              option(value=genreOption selected=gameFilters.genre === genreOption)= genreOption
+        .col-6.col-md-2
+          label.form-label.small(for="gameOverallMin") Điểm tổng
+          select#gameOverallMin.form-select.form-select-sm(name="overallMin")
+            option(value="0" selected=gameFilters.overallMin === 0) Tất cả
+            each score in [5,6,7,8,9]
+              option(value=score selected=gameFilters.overallMin === score)= `Từ ${score}/10`
+        .col-6.col-md-2
+          label.form-label.small(for="gameCategory") Loại điểm
+          select#gameCategory.form-select.form-select-sm(name="category")
+            option(value="" selected=!gameFilters.category) Tất cả loại
+            option(value="gameplay" selected=gameFilters.category === 'gameplay') Gameplay
+            option(value="graphics" selected=gameFilters.category === 'graphics') Đồ họa
+            option(value="story" selected=gameFilters.category === 'story') Cốt truyện
+            option(value="audio" selected=gameFilters.category === 'audio') Âm thanh
+            option(value="performance" selected=gameFilters.category === 'performance') Tối ưu hiệu năng
+        .col-6.col-md-2
+          label.form-label.small(for="gameCategoryMin") Điểm loại
+          select#gameCategoryMin.form-select.form-select-sm(name="categoryMin")
+            option(value="0" selected=gameFilters.categoryMin === 0) Tất cả
+            each score in [5,6,7,8,9]
+              option(value=score selected=gameFilters.categoryMin === score)= `Từ ${score}/10`
+        .col-12.col-md-4
+          label.form-label.small(for="gameSort") Sắp xếp
+          select#gameSort.form-select.form-select-sm(name="sort")
+            option(value="rating_desc" selected=gameFilters.sort === 'rating_desc') Điểm cao đến thấp
+            option(value="rating_asc" selected=gameFilters.sort === 'rating_asc') Điểm thấp đến cao
+            option(value="release_desc" selected=gameFilters.sort === 'release_desc') Ngày phát hành mới
+            option(value="release_asc" selected=gameFilters.sort === 'release_asc') Ngày phát hành cũ
+            option(value="name_asc" selected=gameFilters.sort === 'name_asc') Tên A-Z
+            option(value="name_desc" selected=gameFilters.sort === 'name_desc') Tên Z-A
+      .d-flex.flex-wrap.gap-2.mt-3
+        button.btn.btn-sm.btn-primary(type="submit") Áp dụng lọc
+        a.btn.btn-sm.btn-outline-secondary(href=selectedTopic ? `/topics/${selectedTopic.slug}` : '/games') Xóa lọc
+
+  if games.length
+    .row.g-3
+      each game in games
+        .col-md-4.col-lg-3
+          .card.h-100.shadow-sm
+            if game.coverImage && game.coverImage.url
+              img.card-img-top(src=game.coverImage.url alt=game.title style="height:190px;object-fit:cover")
+            .card-body.d-flex.flex-column
+              h2.h5= game.title
+              p.text-muted.small.flex-grow-1= game.description || 'Chưa có mô tả.'
+              .d-flex.justify-content-between.align-items-center.mb-3
+                strong.text-warning= `${Number(game.reviewStats ? game.reviewStats.averageRating : game.averageRating || 0).toFixed(1)}/10`
+                small.text-muted= `${game.reviewStats ? game.reviewStats.reviewCount : game.reviewCount || 0} đánh giá`
+              if game.reviewStats
+                .row.g-1.small.mb-3
+                  .col-6 Gameplay #{game.reviewStats.gameplay}/10
+                  .col-6 Đồ họa #{game.reviewStats.graphics}/10
+                  .col-6 Cốt truyện #{game.reviewStats.story}/10
+                  .col-6 Âm thanh #{game.reviewStats.audio}/10
+              a.btn.btn-outline-primary.mt-auto(href=selectedTopic ? `/games/${game.slug}?topic=${selectedTopic.slug}` : `/games/${game.slug}`) Xem chi tiết & đánh giá
+  else
+    .alert.alert-secondary Chưa có trò chơi.
+
+  if pages > 1
+    nav.mt-4(aria-label="Phân trang đánh giá game")
+      ul.pagination.justify-content-center
+        if page > 1
+          li.page-item
+            a.page-link(href=`?page=${page - 1}&genre=${encodeURIComponent(gameFilters.genre)}&overallMin=${gameFilters.overallMin}&category=${gameFilters.category}&categoryMin=${gameFilters.categoryMin}&sort=${gameFilters.sort}`) Trước
+        li.page-item.disabled
+          span.page-link Trang #{page}/#{pages}
+        if page < pages
+          li.page-item
+            a.page-link(href=`?page=${page + 1}&genre=${encodeURIComponent(gameFilters.genre)}&overallMin=${gameFilters.overallMin}&category=${gameFilters.category}&categoryMin=${gameFilters.categoryMin}&sort=${gameFilters.sort}`) Sau

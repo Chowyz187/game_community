@@ -1,0 +1,101 @@
+extends ../layouts/main
+
+block content
+  section.home-hero(data-home-carousel)
+    each game, index in featuredGames
+      a.home-hero-slide(
+        href=`/games/${game.slug}`
+        class=index === 0 ? 'active' : ''
+        data-hero-slide=index
+        aria-label=`Xem đánh giá ${game.title}`
+      )
+        if game.bannerImage && game.bannerImage.url
+          img.home-hero-image(src=game.bannerImage.url alt=game.title)
+        else if game.coverImage && game.coverImage.url
+          img.home-hero-image(src=game.coverImage.url alt=game.title)
+        else
+          .home-hero-placeholder
+        .home-hero-overlay
+          .home-hero-content
+            span.home-hero-kicker Đang nổi bật
+            h1.home-hero-title= game.title
+            p.home-hero-description= game.description || 'Khám phá đánh giá, điểm số và bình luận cộng đồng.'
+            span.home-hero-link
+              | Xem đánh giá
+              span.ms-2 →
+
+    if featuredGames.length
+      .home-hero-controls
+        button.home-hero-arrow(type="button" data-carousel-prev aria-label="Game trước") ‹
+        .home-hero-dots
+          each game, index in featuredGames
+            button.home-hero-dot(
+              type="button"
+              class=index === 0 ? 'active' : ''
+              data-hero-dot=index
+              aria-label=`Hiện ${game.title}`
+            )
+        button.home-hero-arrow(type="button" data-carousel-next aria-label="Game tiếp theo") ›
+
+  section.home-section
+    .home-section-heading
+      div
+        span.home-eyebrow Khám phá
+        h2.h3.mb-0 Trò chơi nổi bật
+      a.home-view-all(href="/games") Xem tất cả →
+
+    if games.length
+      .row.g-3
+        each game in games
+          .col-6.col-md-4.col-lg-3
+            a.home-game-card(href=`/games/${game.slug}`)
+              .home-game-cover
+                if game.coverImage && game.coverImage.url
+                  img(src=game.coverImage.url alt=game.title loading="lazy")
+                else
+                  .home-game-placeholder
+                    span= game.title
+              .home-game-info
+                h3= game.title
+                if game.genres && game.genres.length
+                  p= game.genres.slice(0, 2).join(' · ')
+                .home-game-score
+                  span ★
+                  strong= Number(game.averageRating || 0).toFixed(1)
+                  small /10
+    else
+      .home-empty Chưa có trò chơi công khai.
+
+  section.home-section.home-news-section
+    .home-section-heading
+      div
+        span.home-eyebrow Cộng đồng
+        h2.h3.mb-0 Bài viết mới nhất
+      a.home-view-all(href="/forum") Vào diễn đàn →
+
+    if posts.length
+      .home-post-list
+        each post in posts
+          article.home-post-item
+            .home-post-thumbnail
+              if post.images && post.images.length && post.images[0].url
+                img(src=post.images[0].url alt=post.title loading="lazy")
+              else
+                span POST
+            .home-post-body
+              h3
+                a(href=`/forum/${post._id}`)= post.title
+              p= post.content.length > 160 ? post.content.slice(0, 160) + '…' : post.content
+              .home-post-meta
+                span.home-post-author
+                  if post.author && post.author.avatar && post.author.avatar.url
+                    img.home-post-author-avatar(src=post.author.avatar.url alt="")
+                  else
+                    span.home-post-author-avatar.home-post-author-placeholder
+                      = post.author ? (post.author.fullName || post.author.username || 'U').charAt(0).toUpperCase() : 'U'
+                  span= post.author ? (post.author.fullName || post.author.username) : 'Người dùng'
+                span ·
+                time(datetime=post.created_at.toISOString())= new Date(post.created_at).toLocaleDateString('vi-VN')
+            a.home-post-open(href=`/forum/${post._id}` aria-label=`Đọc ${post.title}`) →
+    else
+      .home-empty Chưa có bài viết mới.

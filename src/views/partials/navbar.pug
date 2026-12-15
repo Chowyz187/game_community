@@ -1,0 +1,51 @@
+nav.navbar.navbar-expand-lg.site-navbar
+  .container
+    a.navbar-brand.site-brand(href="/")
+      span.site-brand-mark GC
+      span Game Community
+    button.navbar-toggler(type="button" data-bs-toggle="collapse" data-bs-target="#mainNav")
+      span.navbar-toggler-icon
+    #mainNav.collapse.navbar-collapse
+      ul.navbar-nav.me-auto.gap-lg-2
+        //- li.nav-item
+        //-   a.nav-link(href="/") Trang chủ
+        li.nav-item
+          a.nav-link(href="/forum") Diễn đàn
+        li.nav-item
+          a.nav-link(href="/games") Đánh giá game
+      ul.navbar-nav
+        if isAuthenticated
+          li.nav-item.dropdown
+            button.nav-link.nav-account-toggle.dropdown-toggle(type="button" data-bs-toggle="dropdown" aria-expanded="false")
+              if currentUser.avatar && currentUser.avatar.url
+                img.nav-avatar(src=currentUser.avatar.url alt="")
+              else
+                span.nav-avatar.nav-avatar-placeholder= currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : currentUser.username.charAt(0).toUpperCase()
+            ul.dropdown-menu.dropdown-menu-end.nav-account-menu
+              li.nav-account-head
+                if currentUser.avatar && currentUser.avatar.url
+                  img.nav-avatar-large(src=currentUser.avatar.url alt="")
+                else
+                  span.nav-avatar-large.nav-avatar-placeholder= currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : currentUser.username.charAt(0).toUpperCase()
+                div
+                  strong= currentUser.fullName || currentUser.username
+                  small= currentUser.email
+              li
+                hr.dropdown-divider
+              li
+                a.dropdown-item(href="/user/profile") Thay đổi tài khoản
+              li
+                a.dropdown-item(href="/forum/me") Cá nhân
+              if isAdmin
+                li
+                  a.dropdown-item(href="/admin") Khu vực quản trị
+              li
+                hr.dropdown-divider
+              li
+                form(method="post" action="/auth/logout")
+                  button.dropdown-item(type="submit") Đăng xuất
+        else
+          li.nav-item
+            a.nav-link(href="/auth/login") Đăng nhập
+          li.nav-item
+            a.nav-link(href="/auth/register") Đăng ký

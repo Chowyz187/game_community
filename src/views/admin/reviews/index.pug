@@ -1,0 +1,102 @@
+extends ../layout
+
+block content
+  h1.h3.mb-4 Quản lý đánh giá game
+
+  form.admin-filter-card(method="get" action="/admin/reviews")
+    .card-body
+      .row.g-2.align-items-end
+        .col-lg-4.col-md-6
+          label.form-label(for="reviewSearch") Tìm kiếm
+          .input-group
+            span.input-group-text 🔍
+            input#reviewSearch.form-control(type="search" name="q" placeholder="Tên game, người đánh giá, nội dung..." value=keyword)
+        .col-lg-2.col-md-6
+          label.form-label(for="reviewRating") Điểm số
+          select#reviewRating.form-select(name="rating")
+            option(value="" selected=!ratingFilter) Tất cả
+            option(value="high" selected=ratingFilter === 'high') 8–10 điểm
+            option(value="medium" selected=ratingFilter === 'medium') 5–7.9 điểm
+            option(value="low" selected=ratingFilter === 'low') Dưới 5 điểm
+        .col-lg-2.col-md-6
+          label.form-label(for="reviewStatus") Trạng thái
+          select#reviewStatus.form-select(name="status")
+            option(value="" selected=!statusFilter) Tất cả
+            option(value="visible" selected=statusFilter === 'visible') Hiển thị
+            option(value="hidden" selected=statusFilter === 'hidden') Đã ẩn
+        .col-lg-2.col-md-6
+          label.form-label(for="reviewDate") Ngày tạo
+          select#reviewDate.form-select(name="date")
+            option(value="newest" selected=dateSort === 'newest') Mới nhất
+            option(value="oldest" selected=dateSort === 'oldest') Cũ nhất
+        .col-lg-2.admin-filter-actions
+          button.btn.btn-primary(type="submit") Lọc
+          a.btn.btn-outline-secondary(href="/admin/reviews") Xóa
+
+  p.text-muted.small Tổng cộng #{total} đánh giá
+
+  h2.h5 Đánh giá
+  .table-responsive.mb-5
+    table.table.table-striped.align-middle
+      thead
+        tr
+          th Game
+          th Người đánh giá
+          th Điểm
+          th Nội dung
+          th Trạng thái
+          th Thao tác
+      tbody
+        if reviews.length
+          each review in reviews
+            tr
+              td= review.game ? review.game.title : 'Game đã xóa'
+              td= review.user ? review.user.username : 'Tài khoản đã xóa'
+              td.fw-bold.text-warning= `${Number(review.rating).toFixed(1)}/10`
+              td(style="max-width:260px")= review.content || '(Không có nhận xét)'
+              td
+                span.badge(class=review.status === 'visible' ? 'text-bg-success' : 'text-bg-secondary')= review.status === 'visible' ? 'Hiển thị' : 'Đã ẩn'
+              td
+                .d-flex.gap-1
+                  form(method="post" action=`/admin/reviews/${review._id}/status` data-ajax)
+                    input(type="hidden" name="status" value=review.status === 'visible' ? 'hidden' : 'visible')
+                    button.admin-icon-btn(class=review.status === 'visible' ? 'warning' : 'success' type="submit" title=review.status === 'visible' ? 'Ẩn đánh giá' : 'Khôi phục đánh giá')
+                      = review.status === 'visible' ? '◉' : '↺'
+                  form(method="post" action=`/admin/reviews/${review._id}/delete` data-confirm="Xóa vĩnh viễn đánh giá này?" data-ajax)
+                    button.admin-icon-btn.danger(type="submit" title="Xóa đánh giá") 🗑
+        else
+          tr
+            td(colspan="6").text-muted Chưa có đánh giá.
+
+  h2.h5 Báo cáo đánh giá
+  .table-responsive
+    table.table.table-striped.align-middle
+      thead
+        tr
+          th Game
+          th Người bị báo cáo
+          th Người báo cáo
+          th Lý do
+          th Trạng thái
+          th Xử lý
+      tbody
+        if reports.length
+          each report in reports
+            tr
+              td= report.review && report.review.game ? report.review.game.title : 'Đánh giá đã xóa'
+              td= report.review && report.review.user ? report.review.user.username : 'Không rõ'
+              td= report.reporter ? report.reporter.username : 'Không rõ'
+              td= report.reason
+              td= report.status
+              td
+                if report.status === 'pending'
+                  .d-flex.gap-1
+                    form(method="post" action=`/admin/reviews/reports/${report._id}/status` data-ajax)
+                      input(type="hidden" name="status" value="resolved")
+                      button.admin-icon-btn.success(type="submit" title="Đánh dấu đã xử lý") ✓
+                    form(method="post" action=`/admin/reviews/reports/${report._id}/status` data-ajax)
+                      input(type="hidden" name="status" value="dismissed")
+                      button.admin-icon-btn(type="submit" title="Bỏ qua báo cáo") ×
+        else
+          tr
+            td(colspan="6").text-muted Chưa có báo cáo.

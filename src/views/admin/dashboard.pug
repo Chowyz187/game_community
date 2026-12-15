@@ -1,0 +1,130 @@
+extends layout
+
+block pageScripts
+  script(src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer)
+  script(src="/js/admin-dashboard.js" defer)
+
+block content
+  .d-flex.flex-wrap.justify-content-between.align-items-center.gap-3.mb-4
+    div
+      h1.h3.mb-1 Tổng quan hệ thống
+      p.text-muted.mb-0 Chỉ số tài khoản, truy cập, nội dung và kiểm duyệt.
+    .admin-quick-links
+      a.admin-icon-btn(href="/admin/users" title="Quản lý tài khoản") ◉
+      a.admin-icon-btn(href="/forum/admin" title="Kiểm duyệt diễn đàn") ◫
+      a.admin-icon-btn(href="/admin/reviews" title="Quản lý đánh giá") ★
+      a.admin-icon-btn(href="/admin/games" title="Quản lý game") ◆
+
+  .admin-dashboard-live(data-list data-live="list")
+    .admin-kpi-grid.mb-4
+      .admin-kpi-card
+        span.admin-kpi-icon.blue ◉
+        div
+          small Tổng tài khoản
+          strong= stats.totalUsers
+        a(href="/admin/users" title="Xem tài khoản") →
+      .admin-kpi-card
+        span.admin-kpi-icon.green ✓
+        div
+          small Đang hoạt động
+          strong= stats.activeUsers
+        a(href="/admin/users" title="Xem tài khoản") →
+      .admin-kpi-card
+        span.admin-kpi-icon.purple ◆
+        div
+          small Game công khai
+          strong= stats.totalGames
+        a(href="/admin/games" title="Xem game") →
+      .admin-kpi-card
+        span.admin-kpi-icon.orange ◫
+        div
+          small Bài diễn đàn
+          strong= stats.totalPosts
+        a(href="/forum/admin" title="Kiểm duyệt diễn đàn") →
+      .admin-kpi-card
+        span.admin-kpi-icon.cyan 💬
+        div
+          small Bình luận
+          strong= stats.visibleComments
+        a(href="/forum/admin?commentStatus=visible" title="Xem bình luận") →
+      .admin-kpi-card
+        span.admin-kpi-icon.gold ★
+        div
+          small Đánh giá
+          strong= stats.visibleReviews
+        a(href="/admin/reviews" title="Xem đánh giá") →
+      .admin-kpi-card
+        span.admin-kpi-icon.red ⚑
+        div
+          small Báo cáo chờ
+          strong= stats.pendingReports
+        a(href="/forum/admin?reportStatus=pending" title="Xử lý báo cáo") →
+      .admin-kpi-card
+        span.admin-kpi-icon.dark ◌
+        div
+          small Tài khoản khóa
+          strong= stats.disabledUsers
+        a(href="/admin/users" title="Xem tài khoản") →
+
+    .row.g-3.mb-4
+      .col-xl-8
+        .admin-chart-card
+          .admin-chart-header
+            div
+              h2.h5.mb-1 Lượt truy cập 7 ngày
+              p.text-muted.small.mb-0 Dữ liệu từ trang công khai
+          canvas#visitChart(height="220")
+      .col-xl-4
+        .admin-chart-card
+          .admin-chart-header
+            div
+              h2.h5.mb-1 Trạng thái tài khoản
+          canvas#accountChart(height="220")
+
+    .row.g-3.mb-4
+      .col-xl-6
+        .admin-chart-card
+          .admin-chart-header
+            div
+              h2.h5.mb-1 Tài khoản mới 7 ngày
+          canvas#userChart(height="210")
+      .col-xl-6
+        .admin-chart-card
+          .admin-chart-header
+            div
+              h2.h5.mb-1 Nội dung hiện tại
+          canvas#contentChart(height="210")
+
+    section
+      .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+        h2.h5.mb-0 Báo cáo diễn đàn mới
+        a.btn.btn-sm.btn-outline-secondary(href="/forum/admin?reportStatus=pending") Xem tất cả
+
+      if reports.length
+        .admin-report-list
+          each report in reports
+            article.admin-report-row
+              .admin-report-main
+                if report.post
+                  strong
+                    a(href=`/forum/${report.post._id}`)= report.post.title
+                else
+                  strong Bài viết đã xóa
+                p.small.mb-0
+                  | #{report.reporter ? report.reporter.username : 'Tài khoản đã xóa'}
+                  |  · #{new Date(report.created_at).toLocaleString('vi-VN')}
+              if report.reason
+                p.admin-report-reason= report.reason
+              if report.post
+                .admin-report-actions
+                  form(method="post" action=`/forum/admin/posts/${report.post._id}/status`)
+                    input(type="hidden" name="status" value=report.post.status === 'hidden' ? 'published' : 'hidden')
+                    button.admin-icon-btn.warning(type="submit" title=report.post.status === 'hidden' ? 'Hiện lại bài' : 'Tạm ẩn bài')= report.post.status === 'hidden' ? '↺' : '◉'
+                  form(method="post" action=`/forum/admin/posts/${report.post._id}/delete` data-confirm="Xóa vĩnh viễn bài viết?")
+                    button.admin-icon-btn.danger(type="submit" title="Xóa bài") 🗑
+                  form(method="post" action=`/forum/admin/reports/${report._id}/dismiss`)
+                    button.admin-icon-btn(type="submit" title="Bỏ qua báo cáo") ×
+      else
+        .alert.alert-success.mb-0 Chưa có báo cáo nào cần xử lý.
+
+  script(type="application/json" id="adminChartData")!= JSON.stringify({ visitStats: visitStats, userStats: userStats, stats: stats }).replace(/</g, '\\u003c')

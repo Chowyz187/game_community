@@ -1,0 +1,150 @@
+.forum-page {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.forum-card {
+  border-color: #e3e7ed;
+  box-shadow: 0 .25rem 1rem rgba(20, 33, 61, .04);
+}
+
+.forum-card-actions,
+.forum-action-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: .55rem;
+  border-top: 1px solid #eef0f4;
+}
+
+.forum-card-actions form,
+.forum-action-row form {
+  margin: 0;
+}
+
+.forum-icon-action {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #687184;
+  padding: 4px 8px;
+  text-decoration: none;
+  font-size: .82rem;
+}
+
+.forum-icon-action:hover {
+  background: #f2f4f7;
+  color: #3f4a62;
+}
+
+.forum-icon-action.active {
+  color: #dc3545;
+  font-weight: 700;
+}
+
+.forum-post-title {
+  color: #202a3a;
+  text-decoration: none;
+}
+
+.forum-post-title:hover {
+  color: #0d6efd;
+}
+
+.forum-meta {
+  color: #6c757d;
+  font-size: .9rem;
+}
+
+.forum-avatar,
+.forum-avatar-placeholder {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+}
+
+.forum-avatar {
+  object-fit: cover;
+}
+
+.forum-avatar-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9eef8;
+  color: #38558a;
+  font-weight: 600;
+}
+
+.forum-thumbnail {
+  display: block;
+  width: min(100%, 520px);
+  max-height: 320px;
+  margin: 0 0 1rem;
+  border-radius: .6rem;
+  object-fit: cover;
+}
+
+.forum-post-preview,
+.forum-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.forum-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+.forum-photo {
+  width: 100%;
+  max-height: 560px;
+  border-radius: .6rem;
+  background: #f1f3f5;
+  object-fit: contain;
+}
+
+.forum-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.forum-comment-admin {
+  border-left: 4px solid #d97706;
+}
+
+.forum-replies {
+  margin-left: 1.5rem;
+  padding-left: 1rem;
+  border-left: 2px solid #e3e7ed;
+}
+
+.forum-reply {
+  padding: .75rem 1rem;
+  border-radius: .5rem;
+  background: #f7f8fa;
+}
+
+.forum-admin-name,
+.forum-admin-liked {
+  color: #b45309;
+}
+
+.forum-toast {
+  position: fixed;
+  z-index: 1100;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: min(28rem, calc(100vw - 2rem));
+  margin: 0;
+}

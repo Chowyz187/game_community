@@ -1,0 +1,143 @@
+extends ../layout
+
+block pageScripts
+  script(src="/js/admin-games.js" defer)
+
+block content
+  .d-flex.flex-wrap.justify-content-between.align-items-center.gap-3.mb-4
+    div
+      h1.h3.mb-1 Quản lý game
+      p.text-muted.mb-0 Thêm, sửa hoặc xóa game trong kho game.
+    .d-flex.gap-2
+      a.btn.btn-outline-secondary(href="/admin/topics") Quản lý chủ đề
+      button.btn.btn-primary(type="button" data-bs-toggle="collapse" data-bs-target="#gameForm") + Thêm game
+
+  if message
+    .alert.alert-success= message
+
+  #gameForm.collapse.mb-4(class=games.length ? '' : 'show')
+    .card
+      .card-body
+        h2.h5.mb-3 Thêm hoặc cập nhật game
+        form(method="post" action="/admin/games" enctype="multipart/form-data" data-ajax)
+          input(type="hidden" name="gameId" value="")
+          .row.g-3
+            .col-md-6
+              label.form-label(for="gameTitle") Tên game
+              input#gameTitle.form-control(name="title" required maxlength="120")
+            .col-md-3
+              label.form-label(for="gameSlug") Slug
+              input#gameSlug.form-control(name="slug" maxlength="120" placeholder="tu-dong-tu-ten")
+            .col-md-3
+              label.form-label(for="gameStatus") Trạng thái
+              select#gameStatus.form-select(name="status")
+                option(value="published") Công khai
+                option(value="hidden") Ẩn
+            .col-md-8
+              label.form-label(for="gameDescription") Mô tả ngắn
+              textarea#gameDescription.form-control(name="description" rows="3" maxlength="3000")
+            .col-md-4
+              label.form-label(for="gameGenres") Thể loại
+              input#gameGenres.form-control(name="genres" placeholder="Action, RPG, Adventure")
+            .col-12
+              label.form-label(for="gameArticle") Bài giới thiệu
+              textarea#gameArticle.form-control(name="article" rows="7" maxlength="10000")
+            .col-md-6
+              label.form-label(for="gameCoverUrl") Ảnh bìa (URL)
+              input#gameCoverUrl.form-control(name="coverUrl" type="url" placeholder="https://...")
+            .col-md-6
+              label.form-label(for="gameCoverFile") Hoặc tải ảnh bìa
+              input#gameCoverFile.form-control(type="file" name="coverImageFile" accept="image/jpeg,image/png,image/webp,image/gif")
+            .col-md-6
+              label.form-label(for="gameBannerUrl") Ảnh banner (URL)
+              input#gameBannerUrl.form-control(name="bannerUrl" type="url" placeholder="https://...")
+            .col-md-3
+              label.form-label(for="gameReleaseDate") Ngày phát hành
+              input#gameReleaseDate.form-control(name="releaseDate" type="date")
+            .col-md-3
+              label.form-label Chủ đề
+              .border.rounded.p-2(style="max-height:120px;overflow:auto")
+                if topics.length
+                  each topic in topics
+                    .form-check
+                      input.form-check-input(type="checkbox" name="topicIds" value=topic._id id=`game-topic-${topic._id}`)
+                      label.form-check-label(for=`game-topic-${topic._id}`)= topic.title
+                else
+                  small.text-muted Chưa có chủ đề
+          .mt-3.d-flex.gap-2
+            button.btn.btn-primary(type="submit") Lưu game
+            button.btn.btn-outline-secondary(type="reset") Làm mới
+
+  form.admin-filter-card(method="get" action="/admin/games")
+    .card-body
+      .row.g-2.align-items-end
+        .col-lg-4.col-md-6
+          label.form-label(for="gameSearch") Tìm kiếm
+          .input-group
+            span.input-group-text 🔍
+            input#gameSearch.form-control(type="search" name="q" placeholder="Tên game, mô tả..." value=keyword)
+        .col-lg-2.col-md-6
+          label.form-label(for="gameGenre") Thể loại
+          select#gameGenre.form-select(name="genre")
+            option(value="") Tất cả
+            each genre in genres
+              option(value=genre selected=genreFilter === genre)= genre
+        .col-lg-2.col-md-6
+          label.form-label(for="gameStatusFilter") Trạng thái
+          select#gameStatusFilter.form-select(name="status")
+            option(value="" selected=!statusFilter) Tất cả
+            option(value="published" selected=statusFilter === 'published') Công khai
+            option(value="hidden" selected=statusFilter === 'hidden') Đã ẩn
+        .col-lg-2.col-md-6
+          label.form-label(for="gameDate") Ngày tạo
+          select#gameDate.form-select(name="date")
+            option(value="newest" selected=dateSort === 'newest') Mới nhất
+            option(value="oldest" selected=dateSort === 'oldest') Cũ nhất
+        .col-lg-2.admin-filter-actions
+          button.btn.btn-primary(type="submit") Lọc
+          a.btn.btn-outline-secondary(href="/admin/games") Xóa
+
+  .card
+    .card-body
+      h2.h5.mb-3 Danh sách game
+      .table-responsive
+        table.table.table-hover.align-middle
+          thead
+            tr
+              th Ảnh
+              th Tên
+              th Chủ đề
+              th Điểm
+              th Trạng thái
+              th Thao tác
+          tbody
+            if games.length
+              each game in games
+                tr
+                  td
+                    if game.coverImage && game.coverImage.url
+                      img.rounded(src=game.coverImage.url width="72" height="48" style="object-fit:cover")
+                    else
+                      .bg-secondary.bg-opacity-25.rounded(style="width:72px;height:48px")
+                  td
+                    strong= game.title
+                    if game.genres && game.genres.length
+                      br
+                      small.text-muted= game.genres.join(', ')
+                  td
+                    if game.topics && game.topics.length
+                      each topic in game.topics
+                        span.badge.text-bg-light.border.me-1= topic.title
+                    else
+                      span.text-muted -
+                  td= `${Number(game.averageRating || 0).toFixed(1)}/10`
+                  td
+                    span.badge(class=game.status === 'published' ? 'text-bg-success' : 'text-bg-secondary')= game.status === 'published' ? 'Công khai' : 'Ẩn'
+                  td
+                    a.admin-icon-btn(href=`/games/${game.slug}` target="_blank" title="Xem game") 👁
+                    button.admin-icon-btn.ms-1(type="button" data-edit-game=JSON.stringify(game) title="Sửa game") ✎
+                    form.d-inline.ms-1(method="post" action=`/admin/games/${game._id}/delete` data-confirm="Xóa game và toàn bộ đánh giá liên quan?" data-ajax)
+                      button.admin-icon-btn.danger(type="submit" title="Xóa game") 🗑
+            else
+              tr
+                td(colspan="6").text-center.text-muted Không có game.
