@@ -54,6 +54,16 @@ app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
+
 app.use(loadUser);
 app.use(attachLocals);
 app.use(trackVisit);
