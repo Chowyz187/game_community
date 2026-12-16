@@ -16,6 +16,11 @@ block content
       a.admin-icon-btn(href="/admin/games" title="Quản lý game") ◆
 
   .admin-dashboard-live(data-list data-live="list")
+    if stats.pendingPasswordResets
+      .alert.alert-warning
+        | Có yêu cầu đặt lại mật khẩu đang chờ:
+        strong= stats.pendingPasswordResets
+        a.ms-2(href="/admin/password-resets") Xử lý ngay
     .admin-kpi-grid.mb-4
       .admin-kpi-card
         span.admin-kpi-icon.blue ◉

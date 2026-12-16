@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema({
     unique: true, match: /^[a-zA-Z0-9_]+$/
   },
   email: { type: String, required: true, trim: true, lowercase: true, unique: true },
+  pendingEmail: { type: String, trim: true, lowercase: true, default: null },
   googleId: { type: String, unique: true, sparse: true, default: undefined },
   password: { type: String, required: true, minlength: 5, select: false },
   fullName: { type: String, trim: true, maxlength: 60, default: '' },

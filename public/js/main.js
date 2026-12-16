@@ -65,7 +65,7 @@ document.addEventListener('submit', async (event) => {
       throw new Error(payload?.message || 'Không thể cập nhật tài khoản.');
     }
 
-    showProfileMessage(form.dataset.profileAjax);
+    showProfileMessage(payload.message || form.dataset.profileAjax);
     if (payload.action === 'password') form.reset();
     if (payload.action === 'avatar' && payload.avatarUrl) {
       document.querySelectorAll('.nav-avatar').forEach((image) => {

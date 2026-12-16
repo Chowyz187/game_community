@@ -1,0 +1,26 @@
+extends ../layout
+block content
+  h1.h3.mb-1 Yêu cầu đặt lại mật khẩu
+  p.text-muted Quản trị viên đặt mật khẩu mới; hệ thống gửi đến email đăng ký.
+  if message
+    .alert.alert-success= message
+  if error
+    .alert.alert-danger= error
+  if requests.length
+    each request in requests
+      .card.mb-3
+        .card-body.d-flex.flex-wrap.justify-content-between.gap-3
+          div
+            h2.h5= request.user ? request.user.username : 'Tài khoản không còn tồn tại'
+            p.text-muted= request.user ? request.user.email : request.email
+            small.text-muted Yêu cầu lúc #{new Date(request.created_at).toLocaleString('vi-VN')}
+          if request.user && request.user.status === 'active'
+            form.d-flex.flex-wrap.gap-2.align-items-end(method="post" action="/admin/password-resets/#{request._id}")
+              div
+                label.form-label(for="pw-" + request._id) Mật khẩu mới (8–72 ký tự)
+                input.form-control(type="password" id="pw-" + request._id name="password" minlength="8" maxlength="72" required autocomplete="new-password")
+              button.btn.btn-primary(type="submit") Đặt mật khẩu và gửi email
+          else
+            span.badge.text-bg-secondary Tài khoản không hoạt động
+  else
+    .alert.alert-light.border Hiện không có yêu cầu nào đang chờ xử lý.

@@ -38,6 +38,8 @@ block content
       .card
         .card-body
           h2.h5.mb-3 Thông tin cá nhân
+          if profile.pendingEmail
+            .alert.alert-info(role="status") Email hiện tại vẫn đang dùng. Hãy xác minh liên kết đã gửi đến #{profile.pendingEmail} để hoàn tất đổi email.
           form(method="post" action="/user/profile" data-profile-ajax="Đã cập nhật thông tin cá nhân.")
             .mb-3
               label.form-label(for="username") Username

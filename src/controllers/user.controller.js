@@ -1,4 +1,6 @@
 const User = require('../models/User');
+const jwt = require('jsonwebtoken');
+const { sendMail } = require('../services/mail.service');
 const cloudinary = require('../config/cloudinary');
 
 function uploadBuffer(buffer) {
@@ -16,7 +18,7 @@ function uploadBuffer(buffer) {
 }
 
 async function findProfile(userId) {
-  return User.findById(userId).select('username email fullName avatar bio role created_at');
+  return User.findById(userId).select('username email pendingEmail fullName avatar bio role created_at');
 }
 
 function isAjax(req) {
@@ -54,70 +56,63 @@ exports.updateProfile = async (req, res, next) => {
     const bio = String(req.body.bio || '').trim();
     const username = String(req.body.username || '').trim();
     const email = String(req.body.email || '').trim().toLowerCase();
-
-    if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) {
-      const profile = await findProfile(req.user._id);
-      return res.status(400).render('user/profile', {
+    const showError = async (status, message) => {
+      if (isAjax(req)) return res.status(status).json({ ok: false, message });
+      return res.status(status).render('user/profile', {
         pageTitle: 'Chỉnh sửa hồ sơ',
-        profile,
-        error: 'Username phải dài 3–30 ký tự, chỉ gồm chữ, số và dấu gạch dưới.',
+        profile: await findProfile(req.user._id),
+        error: message,
         success: null
       });
-    }
-    if (fullName.length > 60 || bio.length > 300) {
-      const profile = await findProfile(req.user._id);
-      return res.status(400).render('user/profile', {
-        pageTitle: 'Chỉnh sửa hồ sơ',
-        profile,
-        error: 'Tên hiển thị tối đa 60 ký tự, giới thiệu tối đa 300 ký tự.',
-        success: null
-      });
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      const profile = await findProfile(req.user._id);
-      return res.status(400).render('user/profile', {
-        pageTitle: 'Chỉnh sửa hồ sơ',
-        profile,
-        error: 'Email không hợp lệ.',
-        success: null
-      });
+    };
+
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) return showError(400, 'Username phải dài 3–30 ký tự, chỉ gồm chữ, số và dấu gạch dưới.');
+    if (fullName.length > 60 || bio.length > 300) return showError(400, 'Tên hiển thị tối đa 60 ký tự, giới thiệu tối đa 300 ký tự.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError(400, 'Email không hợp lệ.');
+
+    const duplicateUsername = await User.findOne({ _id: { $ne: req.user._id }, username }).select('_id');
+    if (duplicateUsername) return showError(409, 'Username đã được sử dụng.');
+    const emailChanged = email !== req.user.email;
+    if (emailChanged && await User.exists({ _id: { $ne: req.user._id }, email })) return showError(409, 'Email đã được sử dụng.');
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.redirect('/auth/logout');
+    user.username = username;
+    user.fullName = fullName;
+    user.bio = bio;
+    if (emailChanged) user.pendingEmail = email;
+    await user.save();
+
+    let message = 'Đã cập nhật thông tin cá nhân.';
+    if (emailChanged) {
+      const token = jwt.sign({ sub: user._id.toString(), email, purpose: 'change-email' }, process.env.JWT_SECRET, { expiresIn: '24h' });
+      const baseUrl = (process.env.APP_BASE_URL || req.protocol + '://' + req.get('host')).replace(/\/$/, '');
+      const verifyUrl = baseUrl + '/auth/verify-email-change?token=' + encodeURIComponent(token);
+      try {
+        await sendMail({
+          to: email,
+          subject: 'Xác minh email mới cho tài khoản NEWGAME',
+          text: 'Bạn vừa yêu cầu đổi email NEWGAME. Mở liên kết sau trong 24 giờ để xác minh và hoàn tất: ' + verifyUrl
+        });
+      } catch (mailError) {
+        user.pendingEmail = null;
+        await user.save();
+        return showError(503, 'Không gửi được email xác minh. Hãy kiểm tra cấu hình email rồi thử lại.');
+      }
+      message = 'Đã gửi thư xác minh đến ' + email + '. Email tài khoản chỉ đổi sau khi bấm liên kết xác minh.';
     }
 
-    const duplicate = await User.findOne({
-      _id: { $ne: req.user._id },
-      $or: [{ username }, { email }]
-    }).select('_id');
-    if (duplicate) {
-      const profile = await findProfile(req.user._id);
-      return res.status(409).render('user/profile', {
-        pageTitle: 'Chỉnh sửa hồ sơ',
-        profile,
-        error: 'Username hoặc email đã được sử dụng.',
-        success: null
-      });
-    }
-
-    await User.findByIdAndUpdate(req.user._id, { $set: { username, email, fullName, bio } }, {
-      runValidators: true
-    });
-
-    if (sendJsonSuccess(req, res, {
-      action: 'profile',
-      username,
-      email,
-      fullName
-    })) return;
-    res.render('user/profile', {
+    if (sendJsonSuccess(req, res, { action: 'profile', username, email: user.email, fullName, message })) return;
+    return res.render('user/profile', {
       pageTitle: 'Chỉnh sửa hồ sơ',
       profile: await findProfile(req.user._id),
       error: null,
-      success: 'Đã cập nhật thông tin cá nhân.'
+      success: message
     });
   } catch (error) {
     next(error);
   }
 };
-
 exports.updateAvatar = async (req, res, next) => {
   try {
     if (!req.file) {

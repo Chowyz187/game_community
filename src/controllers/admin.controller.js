@@ -11,6 +11,7 @@ const SavedPost = require('../models/SavedPost');
 const ReviewLike = require('../models/ReviewLike');
 const ReviewComment = require('../models/ReviewComment');
 const ReviewReport = require('../models/ReviewReport');
+const PasswordResetRequest = require('../models/PasswordResetRequest');
 
 function isAjax(req) {
   return req.get('x-requested-with') === 'XMLHttpRequest' ||
@@ -75,6 +76,7 @@ exports.dashboard = async (req, res, next) => {
       publishedPosts,
       hiddenPosts,
       pendingReports,
+      pendingPasswordResets,
       reports,
       totalComments,
       visibleComments,
@@ -92,6 +94,7 @@ exports.dashboard = async (req, res, next) => {
       Post.countDocuments({ status: 'published' }),
       Post.countDocuments({ status: 'hidden' }),
       Report.countDocuments({ status: 'pending' }),
+      PasswordResetRequest.countDocuments({ status: 'pending' }),
       Report.find({ status: 'pending' })
         .sort({ created_at: 1 })
         .limit(5)
@@ -119,6 +122,7 @@ exports.dashboard = async (req, res, next) => {
         publishedPosts,
         hiddenPosts,
         pendingReports,
+        pendingPasswordResets,
         totalComments,
         visibleComments,
         totalReviews,
