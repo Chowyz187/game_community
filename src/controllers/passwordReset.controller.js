@@ -79,8 +79,9 @@ exports.setPasswordAndNotify = async (req, res, next) => {
     if (password.length < 8 || password.length > 72) {
       return res.redirect('/admin/password-resets?error=' + encodeURIComponent('Mật khẩu phải dài từ 8 đến 72 ký tự.'));
     }
-    const request = await PasswordResetRequest.findOne({ _id: req.params.requestId, status: 'pending' });
-    if (!request) return res.status(404).send('Yêu cầu không còn chờ xử lý.');
+    const request = await PasswordResetRequest.findById(req.params.requestId);
+    if (!request) return res.json({ action: 'reset-stale', message: 'Yêu cầu đã được xử lý hoặc không còn tồn tại. Danh sách đã được làm mới.' });
+    if (request.status !== 'pending') return res.json({ action: 'reset-stale', message: 'Yêu cầu đã được xử lý. Danh sách đã được làm mới.' });
     const user = await User.findById(request.user).select('+password username email status');
     if (!user || user.status !== 'active') {
       return res.redirect('/admin/password-resets?error=' + encodeURIComponent('Tài khoản không còn hoạt động.'));
