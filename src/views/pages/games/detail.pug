@@ -50,7 +50,7 @@ block content
                 .mb-3
                   label.form-label.d-flex.justify-content-between
                     span= pair[1]
-                    strong.text-primary(id=`value-${pair[0]}`)= initialScore
+                    strong.text-primary(data-rating-value=pair[0])= initialScore
                   input.form-range(
                     type="range"
                     name=pair[0]
@@ -58,7 +58,7 @@ block content
                     max="10"
                     step="1"
                     value=initialScore
-                    oninput=`document.getElementById('value-${pair[0]}').textContent=this.value`
+                    data-rating-slider=pair[0]
                   )
               .mb-3
                 label.form-label(for="reviewContent") Nhận xét của bạn
@@ -186,3 +186,6 @@ block content
                       button.btn.btn-sm.btn-primary(type="submit") Gửi
       else
         .alert.alert-light.border Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ trải nghiệm!
+
+block pageScripts
+  script(src="/js/game-rating.js" defer)
