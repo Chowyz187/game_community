@@ -8,8 +8,13 @@ block content
     .auth-result-card
       .auth-result-icon(class=success ? 'is-success' : 'is-error')= success ? '✓' : '!'
       span.auth-kicker EMAIL VERIFICATION
-      h1= success ? 'Xác minh thành công' : 'Không thể xác minh'
+      h1= success ? (loggedIn ? 'Đăng ký thành công' : 'Xác minh thành công') : 'Không thể xác minh'
       p.auth-subtitle= message
-      a.btn.auth-submit(href="/") Về trang chủ
-      if !success
-        a.auth-result-link(href="/auth/login") Đăng nhập để thử lại
+      if success && loggedIn
+        a.btn.auth-submit(href="/user/profile") Vào trang cá nhân
+        a.auth-result-link(href="/") Về trang chủ
+      else if success
+        a.btn.auth-submit(href="/auth/login") Đăng nhập
+      else
+        a.btn.auth-submit(href="/auth/register") Đăng ký lại
+        a.auth-result-link(href="/auth/login") Đăng nhập

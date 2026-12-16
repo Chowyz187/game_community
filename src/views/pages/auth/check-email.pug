@@ -1,0 +1,16 @@
+extends ../../layouts/main
+
+block styles
+  link(rel="stylesheet" href="/css/auth.css")
+
+block content
+  .auth-result-wrap
+    .auth-result-card
+      .auth-result-icon.is-success ✉
+      span.auth-kicker CHECK YOUR INBOX
+      h1 Kiểm tra email của bạn
+      p.auth-subtitle Chúng tôi đã gửi thư xác nhận đến <strong>#{email}</strong>. Hãy mở thư và bấm nút "Xác minh email" (liên kết có hiệu lực 24 giờ) để hoàn tất đăng ký. Nhớ xem cả mục Spam.
+      form(method="post" action="/auth/resend-confirmation")
+        input(type="hidden" name="email" value=email)
+        button.btn.auth-submit(type="submit") Gửi lại thư xác nhận
+      a.auth-result-link(href="/auth/login") Về trang đăng nhập

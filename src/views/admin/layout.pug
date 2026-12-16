@@ -19,7 +19,7 @@ html(lang="vi")
         a.admin-menu-item(class=adminActive === 'dashboard' ? 'active' : '' href="/admin")
           span.admin-menu-icon ▦
           span Tổng quan
-        details.admin-menu-group(open=adminActive === 'users' || adminActive === 'password-resets')
+        details.admin-menu-group(open=adminActive === 'users')
           summary
             span
               span.admin-menu-icon ◉
@@ -28,8 +28,6 @@ html(lang="vi")
           .admin-menu-children
             a.admin-menu-item.compact(class=adminActive === 'users' ? 'active' : '' href="/admin/users")
               span Tài khoản
-            a.admin-menu-item.compact(class=adminActive === 'password-resets' ? 'active' : '' href='/admin/password-resets')
-              span Yêu cầu đặt lại mật khẩu
         details.admin-menu-group(open=adminActive === 'forum' || adminActive === 'reviews')
           summary
             span

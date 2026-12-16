@@ -69,9 +69,6 @@ document.addEventListener('submit', async (event) => {
         const payload = await response.json();
         if (payload?.message) message = payload.message;
       } catch {}
-      if ((response.status === 404 || response.status === 409) && form.action.includes('/admin/password-resets/')) {
-        try { await refreshAdminContent(); } catch {}
-      }
       throw new Error(message);
     }
     let payload = null;
@@ -87,8 +84,6 @@ document.addEventListener('submit', async (event) => {
       showAdminMessage(payload.passwordChanged ? 'Đã cập nhật tài khoản và mật khẩu.' : 'Đã cập nhật tài khoản.');
     } else if (payload?.action === 'delete') {
       showAdminMessage('Đã xóa tài khoản vĩnh viễn.');
-    } else if (payload?.action === 'reset-stale') {
-      showAdminMessage(payload.message, 'warning');
     }
     await refreshAdminContent();
   } catch (error) {

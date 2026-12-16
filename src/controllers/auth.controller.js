@@ -77,6 +77,15 @@ exports.register = async (req, res, next) => {
       return res.status(400).render('pages/auth/register', { pageTitle: 'Đăng ký', error: 'Mật khẩu xác nhận không khớp.', values });
     }
 
+    if (!isMailConfigured()) {
+      return res.status(503).render('pages/auth/register', {
+        pageTitle: 'Đăng ký', error: 'Hệ thống chưa cấu hình gửi email nên chưa thể đăng ký. Vui lòng liên hệ quản trị viên.', values
+      });
+    }
+
+    // Tài khoản đăng ký trước đó nhưng chưa xác nhận email thì được phép đăng ký lại
+    await User.deleteMany({ emailVerificationPending: true, isEmailVerified: false, $or: [{ email }, { username }] });
+
     const duplicate = await User.findOne({ $or: [{ email }, { username }] }).lean();
     if (duplicate) {
       return res.status(409).render('pages/auth/register', {
@@ -84,19 +93,24 @@ exports.register = async (req, res, next) => {
       });
     }
 
-    const user = await User.create({ username, email, password, role: 'user' });
-    const token = createAuthToken(user._id);
-    setAuthCookie(res, token);
+    const user = await User.create({
+      username, email, password, role: 'user',
+      emailVerificationPending: true, verificationSentAt: new Date()
+    });
 
-    let mailStatus = 'sent';
     try {
       await sendVerification(user, req);
     } catch (mailError) {
-      mailStatus = 'failed';
-      console.error('[MAIL] Không gửi được email xác minh:', mailError.message);
+      console.error('[MAIL] Không gửi được email xác nhận:', mailError.message);
+      await User.deleteOne({ _id: user._id });
+      return res.status(502).render('pages/auth/register', {
+        pageTitle: 'Đăng ký',
+        error: 'Không gửi được thư xác nhận. Hãy kiểm tra lại địa chỉ email rồi thử lại.',
+        values
+      });
     }
 
-    return res.redirect(`/user/profile?emailVerification=${mailStatus}`);
+    return res.render('pages/auth/check-email', { pageTitle: 'Kiểm tra email', email });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).render('pages/auth/register', {
@@ -136,6 +150,14 @@ exports.login = async (req, res, next) => {
         pageTitle: 'Đăng nhập', error: 'Tài khoản đã bị vô hiệu hóa.', values: { email }
       });
     }
+    if (user.emailVerificationPending && !user.isEmailVerified) {
+      return res.status(403).render('pages/auth/login', {
+        pageTitle: 'Đăng nhập',
+        error: 'Email chưa được xác nhận. Hãy mở thư và bấm nút xác minh để hoàn tất đăng ký.',
+        unverifiedEmail: email,
+        values: { email }
+      });
+    }
 
     user.lastLoginAt = new Date();
     await user.save();
@@ -161,7 +183,26 @@ exports.verifyEmail = async (req, res, next) => {
     const user = await User.findOne({ _id: payload.sub, email: payload.email });
     if (!user) {
       return res.status(404).render('pages/auth/verify-result', {
-        pageTitle: 'Xác minh email', success: false, message: 'Không tìm thấy tài khoản tương ứng.'
+        pageTitle: 'Xác minh email', success: false,
+        message: 'Không tìm thấy tài khoản tương ứng hoặc đăng ký đã bị huỷ. Hãy đăng ký lại.'
+      });
+    }
+    if (user.status !== 'active') {
+      return res.status(403).render('pages/auth/verify-result', {
+        pageTitle: 'Xác minh email', success: false, message: 'Tài khoản đã bị vô hiệu hóa.'
+      });
+    }
+
+    if (user.emailVerificationPending) {
+      // Đăng ký mới: xác nhận xong là đăng ký thành công và đăng nhập luôn (liên kết chỉ dùng được một lần)
+      user.isEmailVerified = true;
+      user.emailVerificationPending = false;
+      user.lastLoginAt = new Date();
+      await user.save();
+      setAuthCookie(res, createAuthToken(user._id));
+      return res.render('pages/auth/verify-result', {
+        pageTitle: 'Đăng ký thành công', success: true, loggedIn: true,
+        message: 'Email đã được xác nhận. Tài khoản của bạn đã sẵn sàng và bạn đã được đăng nhập.'
       });
     }
 
@@ -169,9 +210,9 @@ exports.verifyEmail = async (req, res, next) => {
       user.isEmailVerified = true;
       await user.save();
     }
-
     return res.render('pages/auth/verify-result', {
-      pageTitle: 'Xác minh email', success: true, message: 'Email của bạn đã được xác minh thành công.'
+      pageTitle: 'Xác minh email', success: true,
+      message: 'Email này đã được xác minh. Bạn có thể đăng nhập.'
     });
   } catch (error) {
     if (error.name === 'TokenExpiredError' || error.name === 'JsonWebTokenError') {
@@ -195,6 +236,25 @@ exports.resendVerification = async (req, res) => {
     console.error('[MAIL] Không gửi lại được email xác minh:', error.message);
     return res.redirect('/user/profile?emailVerification=failed');
   }
+};
+
+exports.resendConfirmation = async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const info = 'Nếu email này đang chờ xác nhận, thư xác nhận mới đã được gửi. Hãy kiểm tra hộp thư (cả mục Spam).';
+  try {
+    if (email && isMailConfigured()) {
+      const user = await User.findOne({ email, emailVerificationPending: true, isEmailVerified: false });
+      const recent = user?.verificationSentAt && Date.now() - user.verificationSentAt.getTime() < 60 * 1000;
+      if (user && !recent) {
+        await sendVerification(user, req);
+        user.verificationSentAt = new Date();
+        await user.save();
+      }
+    }
+  } catch (error) {
+    console.error('[MAIL] Không gửi lại được thư xác nhận:', error.message);
+  }
+  return res.render('pages/auth/login', { pageTitle: 'Đăng nhập', error: null, info, values: { email } });
 };
 
 exports.logout = (req, res) => {
@@ -295,6 +355,7 @@ exports.googleCallback = async (req, res, next) => {
       if (user.status !== 'active') return googleFail(res, 'Tài khoản đã bị vô hiệu hóa.');
       if (!user.googleId) user.googleId = profile.sub;
       user.isEmailVerified = true;
+      user.emailVerificationPending = false;
       if (!user.avatar?.url && profile.picture) user.avatar = { url: profile.picture, publicId: '' };
     } else {
       user = new User({

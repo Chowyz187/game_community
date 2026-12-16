@@ -33,8 +33,14 @@ block content
         span.auth-kicker WELCOME BACK
         h1 Đăng nhập
         p.auth-subtitle Chào mừng bạn quay trở lại NEWGAME.
+        if info
+          .alert.alert-success.auth-alert(role="status")= info
         if error
           .alert.alert-danger.auth-alert(role="alert")= error
+        if unverifiedEmail
+          form.mb-3(method="post" action="/auth/resend-confirmation")
+            input(type="hidden" name="email" value=unverifiedEmail)
+            button.btn.btn-outline-primary.btn-sm(type="submit") Gửi lại thư xác nhận
         a.auth-google(href="/auth/google")
           svg(width="20" height="20" viewBox="0 0 48 48" aria-hidden="true")
             path(fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z")
@@ -57,8 +63,7 @@ block content
               span.auth-input-icon ◉
               input#password.form-control(type="password" name="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required)
               button.auth-password-toggle(type="button" data-password-toggle aria-controls="password" aria-label="Hiện mật khẩu" aria-pressed="false") Hiện
-          .d-flex.justify-content-end.mb-3
-            a(href="/auth/forgot-password") Quên mật khẩu?
+          .mb-3
           button.btn.auth-submit(type="submit") Đăng nhập
         .auth-switch
           span Chưa có tài khoản?

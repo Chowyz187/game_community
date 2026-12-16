@@ -18,6 +18,9 @@ const userSchema = new mongoose.Schema({
   bio: { type: String, maxlength: 300, default: '' },
   role: { type: String, enum: ['user', 'admin'], default: 'user' },
   isEmailVerified: { type: Boolean, default: false },
+  // true khi vừa đăng ký bằng email và chưa bấm nút xác nhận trong thư; chặn đăng nhập
+  emailVerificationPending: { type: Boolean, default: false },
+  verificationSentAt: { type: Date, default: null },
   status: { type: String, enum: ['active', 'disabled'], default: 'active' },
   lastLoginAt: { type: Date, default: null }
 }, { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } });
