@@ -23,9 +23,16 @@ exports.loadUser = async (req, res, next) => {
 
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(payload.sub)
-      .select('_id username email fullName avatar role status isEmailVerified');
+      .select('_id username email fullName avatar role status isEmailVerified siteEmailVerified emailVerificationPending');
 
     if (!user || user.status !== 'active') {
+      res.clearCookie(COOKIE_NAME, cookieOptions());
+      req.user = null;
+      return next();
+    }
+
+    const siteEmailVerified = user.siteEmailVerified || (!user.googleId && user.isEmailVerified);
+    if (user.role !== 'admin' && (!siteEmailVerified || user.emailVerificationPending)) {
       res.clearCookie(COOKIE_NAME, cookieOptions());
       req.user = null;
       return next();

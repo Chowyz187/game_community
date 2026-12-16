@@ -102,11 +102,11 @@ exports.register = async (req, res, next) => {
       await sendVerification(user, req);
     } catch (mailError) {
       console.error('[MAIL] Không gửi được email xác nhận:', mailError.message);
-      await User.deleteOne({ _id: user._id });
-      return res.status(502).render('pages/auth/register', {
-        pageTitle: 'Đăng ký',
-        error: 'Không gửi được thư xác nhận. Hãy kiểm tra lại địa chỉ email rồi thử lại.',
-        values
+      user.verificationSentAt = null;
+      await user.save();
+      return res.status(502).render('pages/auth/check-email', {
+        pageTitle: 'Kiểm tra email', email,
+        error: 'Tài khoản đã được tạo nhưng chưa gửi được thư xác nhận. Hãy thử gửi lại sau khi email hoạt động.'
       });
     }
 
@@ -150,7 +150,8 @@ exports.login = async (req, res, next) => {
         pageTitle: 'Đăng nhập', error: 'Tài khoản đã bị vô hiệu hóa.', values: { email }
       });
     }
-    if (user.emailVerificationPending && !user.isEmailVerified) {
+    const siteEmailVerified = user.siteEmailVerified || (!user.googleId && user.isEmailVerified);
+    if (user.role !== 'admin' && (!siteEmailVerified || user.emailVerificationPending)) {
       return res.status(403).render('pages/auth/login', {
         pageTitle: 'Đăng nhập',
         error: 'Email chưa được xác nhận. Hãy mở thư và bấm nút xác minh để hoàn tất đăng ký.',
@@ -196,6 +197,7 @@ exports.verifyEmail = async (req, res, next) => {
     if (user.emailVerificationPending) {
       // Đăng ký mới: xác nhận xong là đăng ký thành công và đăng nhập luôn (liên kết chỉ dùng được một lần)
       user.isEmailVerified = true;
+      user.siteEmailVerified = true;
       user.emailVerificationPending = false;
       user.lastLoginAt = new Date();
       await user.save();
@@ -208,6 +210,7 @@ exports.verifyEmail = async (req, res, next) => {
 
     if (!user.isEmailVerified) {
       user.isEmailVerified = true;
+      user.siteEmailVerified = true;
       await user.save();
     }
     return res.render('pages/auth/verify-result', {
@@ -240,23 +243,31 @@ exports.resendVerification = async (req, res) => {
 
 exports.resendConfirmation = async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
-  const info = 'Nếu email này đang chờ xác nhận, thư xác nhận mới đã được gửi. Hãy kiểm tra hộp thư (cả mục Spam).';
+  let info = 'Nếu email này đang chờ xác nhận, thư mới sẽ được gửi. Hãy kiểm tra cả mục Spam.';
   try {
-    if (email && isMailConfigured()) {
-      const user = await User.findOne({ email, emailVerificationPending: true, isEmailVerified: false });
-      const recent = user?.verificationSentAt && Date.now() - user.verificationSentAt.getTime() < 60 * 1000;
-      if (user && !recent) {
-        await sendVerification(user, req);
-        user.verificationSentAt = new Date();
-        await user.save();
+    if (!isMailConfigured()) {
+      info = 'Hệ thống gửi email chưa được cấu hình. Vui lòng báo quản trị viên.';
+    } else if (email) {
+      const user = await User.findOne({ email, isEmailVerified: false, status: 'active' });
+      if (user) {
+        user.emailVerificationPending = true;
+        const recent = user.verificationSentAt && Date.now() - user.verificationSentAt.getTime() < 60 * 1000;
+        if (recent) {
+          info = 'Thư vừa được gửi gần đây. Hãy kiểm tra hộp thư hoặc thử lại sau một phút.';
+        } else {
+          await sendVerification(user, req);
+          user.verificationSentAt = new Date();
+          await user.save();
+          info = 'Đã gửi thư xác nhận. Hãy kiểm tra hộp thư đến và mục Spam.';
+        }
       }
     }
   } catch (error) {
     console.error('[MAIL] Không gửi lại được thư xác nhận:', error.message);
+    info = 'Gửi email thất bại. Hãy kiểm tra cấu hình email trên máy chủ rồi thử lại.';
   }
   return res.render('pages/auth/login', { pageTitle: 'Đăng nhập', error: null, info, values: { email } });
 };
-
 exports.logout = (req, res) => {
   clearAuthCookie(res);
   res.redirect('/auth/login');
@@ -321,7 +332,6 @@ exports.googleCallback = async (req, res, next) => {
       return googleFail(res, 'Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn. Hãy thử lại.');
     }
 
-    // Đổi code lấy id_token (gọi trực tiếp Google qua HTTPS)
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -331,7 +341,8 @@ exports.googleCallback = async (req, res, next) => {
         client_secret: process.env.GOOGLE_CLIENT_SECRET,
         redirect_uri: googleRedirectUri(req),
         grant_type: 'authorization_code'
-      })
+      }),
+      signal: AbortSignal.timeout(10000)
     });
     const tokenData = await tokenRes.json();
     if (!tokenRes.ok || !tokenData.id_token) {
@@ -344,18 +355,13 @@ exports.googleCallback = async (req, res, next) => {
     if (!validIssuer || profile.aud !== process.env.GOOGLE_CLIENT_ID || !profile.sub || !profile.email) {
       return googleFail(res, 'Thông tin tài khoản Google không hợp lệ.');
     }
-    if (profile.email_verified !== true) {
-      return googleFail(res, 'Email Google này chưa được xác minh.');
-    }
+    if (profile.email_verified !== true) return googleFail(res, 'Email Google này chưa được xác minh.');
 
     const email = String(profile.email).toLowerCase();
     let user = await User.findOne({ $or: [{ googleId: profile.sub }, { email }] });
-
     if (user) {
       if (user.status !== 'active') return googleFail(res, 'Tài khoản đã bị vô hiệu hóa.');
       if (!user.googleId) user.googleId = profile.sub;
-      user.isEmailVerified = true;
-      user.emailVerificationPending = false;
       if (!user.avatar?.url && profile.picture) user.avatar = { url: profile.picture, publicId: '' };
     } else {
       user = new User({
@@ -363,14 +369,49 @@ exports.googleCallback = async (req, res, next) => {
         email,
         googleId: profile.sub,
         fullName: String(profile.name || '').slice(0, 60),
-        // Tài khoản Google không dùng mật khẩu: đặt mật khẩu ngẫu nhiên không ai biết
         password: crypto.randomBytes(32).toString('hex'),
         avatar: { url: profile.picture || '', publicId: '' },
-        isEmailVerified: true,
+        isEmailVerified: false,
+        emailVerificationPending: true,
         role: 'user'
       });
     }
 
+    const needsSiteVerification = user.role !== 'admin' && (!user.siteEmailVerified || user.emailVerificationPending);
+    if (needsSiteVerification) {
+      user.emailVerificationPending = true;
+      await user.save();
+      if (!isMailConfigured()) {
+        return res.status(503).render('pages/auth/login', {
+          pageTitle: 'Đăng nhập',
+          error: 'Email Google đã nhận diện, nhưng máy chủ chưa cấu hình gửi thư xác nhận.',
+          unverifiedEmail: email,
+          info: null,
+          values: { email }
+        });
+      }
+
+      const recent = user.verificationSentAt && Date.now() - user.verificationSentAt.getTime() < 60 * 1000;
+      if (!recent) {
+        try {
+          await sendVerification(user, req);
+          user.verificationSentAt = new Date();
+          await user.save();
+        } catch (mailError) {
+          console.error('[MAIL] Không gửi được email xác nhận Google:', mailError.message);
+          return res.status(502).render('pages/auth/login', {
+            pageTitle: 'Đăng nhập',
+            error: 'Chưa gửi được thư xác nhận. Hãy thử gửi lại từ trang đăng nhập sau khi kiểm tra cấu hình email.',
+            unverifiedEmail: email,
+            info: null,
+            values: { email }
+          });
+        }
+      }
+      return res.render('pages/auth/check-email', { pageTitle: 'Kiểm tra email', email });
+    }
+
+    user.emailVerificationPending = false;
     user.lastLoginAt = new Date();
     await user.save();
     setAuthCookie(res, createAuthToken(user._id));

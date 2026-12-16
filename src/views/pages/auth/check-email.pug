@@ -9,7 +9,13 @@ block content
       .auth-result-icon.is-success ✉
       span.auth-kicker CHECK YOUR INBOX
       h1 Kiểm tra email của bạn
-      p.auth-subtitle Chúng tôi đã gửi thư xác nhận đến <strong>#{email}</strong>. Hãy mở thư và bấm nút "Xác minh email" (liên kết có hiệu lực 24 giờ) để hoàn tất đăng ký. Nhớ xem cả mục Spam.
+      if error
+        .alert.alert-warning(role="status")= error
+        p.auth-subtitle Tài khoản chưa thể đăng nhập cho đến khi email được xác nhận.
+      else
+        p.auth-subtitle Chúng tôi đã gửi thư xác nhận đến
+          strong= ' ' + email
+          | . Hãy mở thư và bấm nút "Xác minh email" (liên kết có hiệu lực 24 giờ). Nhớ kiểm tra cả mục Spam.
       form(method="post" action="/auth/resend-confirmation")
         input(type="hidden" name="email" value=email)
         button.btn.auth-submit(type="submit") Gửi lại thư xác nhận

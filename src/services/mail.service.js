@@ -15,7 +15,10 @@ function getTransporter() {
       host,
       port,
       secure: String(process.env.MAIL_SECURE || 'false').toLowerCase() === 'true',
-      auth: { user, pass }
+      auth: { user, pass },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 15000
     });
   }
   return transporter;
