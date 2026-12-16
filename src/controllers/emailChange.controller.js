@@ -20,7 +20,6 @@ exports.verifyChangedEmail = async (req, res, next) => {
     user.email = payload.email;
     user.pendingEmail = null;
     user.isEmailVerified = true;
-    user.siteEmailVerified = true;
     await user.save();
     res.render('pages/auth/verify-result', {
       pageTitle: 'Xác minh email', success: true, message: 'Email mới đã được xác minh và cập nhật.'
