@@ -15,7 +15,7 @@ block content
             p.text-muted= request.user ? request.user.email : request.email
             small.text-muted Yêu cầu lúc #{new Date(request.created_at).toLocaleString('vi-VN')}
           if request.user && request.user.status === 'active'
-            form.d-flex.flex-wrap.gap-2.align-items-end(method="post" action="/admin/password-resets/#{request._id}")
+            form.d-flex.flex-wrap.gap-2.align-items-end(method="post" action="/admin/password-resets/" + request._id)
               div
                 label.form-label(for="pw-" + request._id) Mật khẩu mới (8–72 ký tự)
                 input.form-control(type="password" id="pw-" + request._id name="password" minlength="8" maxlength="72" required autocomplete="new-password")
